@@ -1,0 +1,10 @@
+node_modules/
+dist/
+portal/dist/
+coverage/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+_kiro_drafts/

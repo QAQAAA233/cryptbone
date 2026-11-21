@@ -1,0 +1,13 @@
+{
+  "name": "@cryptbone/mcp",
+  "version": "1.0.0",
+  "description": "Stdio Model Context Protocol (MCP) server exposing @cryptbone/core verification tools to Kiro CLI and Kiro IDE.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "cryptbone-mcp": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "node --experimental-strip-types src/index.ts"
+  }
+}

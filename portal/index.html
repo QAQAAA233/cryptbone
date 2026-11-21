@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CryptBone — Kiroween 2026 Skeleton Crew</title>
+    <style>
+      :root {
+        --bg: #08090f;
+        --panel: #121622;
+        --border: #283148;
+        --text: #f3f5ff;
+        --muted: #9aa5bf;
+        --cyan: #38f2d2;
+        --gold: #fbbf24;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: 'Inter', system-ui, sans-serif;
+        background: radial-gradient(circle at top center, #182038 0%, var(--bg) 60%);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 28px 18px;
+      }
+      .wrap { max-width: 960px; width: 100%; }
+      .eyebrow {
+        display: inline-block;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        border: 1px solid rgba(56, 242, 210, 0.35);
+        padding: 4px 10px;
+        border-radius: 999px;
+        margin-bottom: 14px;
+      }
+      h1 { margin: 0 0 10px; font-size: clamp(28px, 4vw, 44px); letter-spacing: -0.03em; }
+      .lead { color: var(--muted); font-size: 16px; line-height: 1.6; max-width: 720px; margin: 0 0 28px; }
+      .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .tag { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+      .tag.cyan { color: var(--cyan); }
+      .tag.gold { color: var(--gold); }
+      .card h2 { margin: 0; font-size: 21px; }
+      .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; flex: 1; }
+      .cta {
+        display: inline-block;
+        text-decoration: none;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 13px;
+        text-align: center;
+        margin-top: 6px;
+      }
+      .cta.cyan { background: var(--cyan); color: #051614; }
+      .cta.gold { background: var(--gold); color: #1b1304; }
+      .arch {
+        margin-top: 22px;
+        background: rgba(18, 22, 34, 0.72);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px 20px;
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      code { color: var(--cyan); font-family: ui-monospace, monospace; }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <span class="eyebrow">Kiroween 2026 // Skeleton Crew</span>
+      <h1>CryptBone</h1>
+      <p class="lead">
+        One lean, zero-dependency TypeScript skeleton (<code>@cryptbone/core</code>) for
+        deterministic guarded state machines, BFS invariant model checking, and property-based
+        testing—powering two completely distinct interactive applications with zero login or API keys.
+      </p>
+      <section class="cards">
+        <article class="card">
+          <span class="tag cyan">Application 1 // Engineering Workbench</span>
+          <h2>SpecterFlow</h2>
+          <p>
+            Hunt deadlocks, double-charge retries, and split-brain leases in async protocols.
+            Replay minimal counterexample traces step-by-step, edit guards live, and export
+            runnable Vitest + <code>fast-check</code> PBT suites &amp; Kiro EARS specs.
+          </p>
+          <a class="cta cyan" href="./specterflow/">Launch SpecterFlow -&gt;</a>
+        </article>
+        <article class="card">
+          <span class="tag gold">Application 2 // Haunted Game &amp; Level Studio</span>
+          <h2>CryptCraft</h2>
+          <p>
+            Play haunted escape-room puzzles powered by the exact same kernel, then flip on the
+            Live Softlock Oracle to prove level winnability or catch impossible key traps before
+            shipping.
+          </p>
+          <a class="cta gold" href="./cryptcraft/">Launch CryptCraft -&gt;</a>
+        </article>
+      </section>
+      <div class="arch">
+        <strong>Shared Skeleton Architecture:</strong> <code>skeleton/</code> (pure TS kernel +
+        <code>fast-check</code> PBT) &rarr; <code>app-1-specterflow/</code> &amp;
+        <code>app-2-cryptcraft/</code> &amp; <code>mcp-server/</code> (stdio MCP tools for Kiro CLI
+        &amp; IDE).
+      </div>
+    </main>
+  </body>
+</html>
