@@ -7,21 +7,21 @@
 
 Distributed workflows and interactive games fail from the exact same root cause: **unreachable goals, deadlocks, and invariant-breaking state transitions** hiding behind optimistic happy-path tests.
 
-CryptBone extracts that verification problem into one lean (< 600 LOC), pure TypeScript skeleton (`skeleton/`):
+CryptBone extracts that verification problem into one lean, pure TypeScript skeleton (`skeleton/`):
 - **Zero-`eval` Deterministic Expression DSL** (`expr.ts`) for guards, effects, and safety invariants
 - **BFS Model Checker & Counterexample Tracer** (`engine.ts`) exploring bounded state spaces in milliseconds
-- **Property-Based Testing (PBT) & Kiro EARS Spec Exporter** (`exporters.ts`)
-- **Stdio MCP Server** (`mcp-server/`) exposing verification tools directly to Kiro CLI and Kiro IDE
+- **Property-Based Testing (PBT) & EARS Spec Exporter** (`exporters.ts`)
+- **Stdio MCP Server** (`mcp-server/`) exposing verification tools over JSON-RPC 2.0
 
 ## Repository Structure
 
 ```text
 .
-├── .kiro/                  # Kiro specs, steering docs, hooks, custom agents, MCP config (generated via Kiro CLI)
+├── .kiro/                  # [PENDING] To be generated via Kiro spec->tasks->implement phase after login
 ├── skeleton/               # @cryptbone/core — lean reusable state-machine & model-checking kernel
 ├── app-1-specterflow/      # Application 1: Protocol & workflow poltergeist exorcist (React + Vite)
 ├── app-2-cryptcraft/       # Application 2: Playable haunted escape-room & softlock-proving studio (React + Vite)
-├── mcp-server/             # @cryptbone/mcp — Model Context Protocol stdio server for Kiro
+├── mcp-server/             # @cryptbone/mcp — Model Context Protocol stdio server
 ├── portal/                 # Unified zero-login static build & preview launcher
 └── scripts/                # Hygiene & security checks
 ```
@@ -30,7 +30,7 @@ CryptBone extracts that verification problem into one lean (< 600 LOC), pure Typ
 
 | Application | Audience | How It Uses `@cryptbone/core` |
 |---|---|---|
-| **1. SpecterFlow** (`app-1-specterflow/`) | Backend / frontend engineers & CS students | Models async workflows (Idempotent Checkout, OAuth PKCE, Distributed Locks, Webhook Backpressure), catches minimal counterexamples, replays variable diffs step-by-step, patches guards live, and exports Vitest + `fast-check` PBT suites & Kiro EARS specs. |
+| **1. SpecterFlow** (`app-1-specterflow/`) | Backend / frontend engineers & CS students | Models async workflows (Idempotent Checkout, OAuth PKCE, Distributed Locks, Webhook Backpressure), catches minimal counterexamples, replays variable diffs step-by-step, patches guards live, and exports Vitest + `fast-check` PBT suites & EARS specs. |
 | **2. CryptCraft** (`app-2-cryptcraft/`) | Players & indie game/puzzle designers | Runs playable haunted crypt escape rooms on the exact same `stepMachine` loop, while running `verifyMachine` live as a **Softlock Oracle** to prove level winnability and flag impossible key traps. |
 
 ## Quick Start (Zero Login, Zero API Keys)

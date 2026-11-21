@@ -1,34 +1,30 @@
 # CryptBone — Kiroween 2026 Project Write-Up & Kiro Usage
 
+> **Document Status (2026-11-22)**: Core implementation (`skeleton/`, `app-1-specterflow/`, `app-2-cryptcraft/`, `mcp-server/`, `portal/`) and `fast-check` PBT tests are complete and verified locally. The **Kiro Development Phase** (`.kiro/` specs, steering, hooks, custom agents, MCP sessions, and Phase 2 feature builds) is scheduled to run after Kiro CLI authentication on/after **2026-11-23 17:00 (GMT+8)** per `KIRO_DEV_PLAN.md`, after which the `[PENDING]` sections below will be filled strictly from recorded Kiro session logs and git commits.
+
 ## Inspiration & Problem
 
 Most software bugs that survive unit tests—like double-charging on a payment retry, split-brain distributed lock leases, or an escape-room key accidentally placed behind its own locked door—are **state-space bugs**. Both backend protocol engineers and indie game level designers face the same underlying question: *Can a valid sequence of actions reach a forbidden state or get permanently trapped?*
 
-For **Skeleton Crew**, we wanted a foundation lean enough to read in ten minutes (`@cryptbone/core`, zero runtime dependencies) yet expressive enough to power two genuinely different interactive products:
-1. **SpecterFlow** (`app-1-specterflow/`): an engineering workflow & protocol "poltergeist exorcist" that catches minimal counterexamples, replays variable diffs, and exports runnable `fast-check` PBT suites and Kiro EARS specs.
-2. **CryptCraft** (`app-2-cryptcraft/`): a playable haunted escape-room puzzle game with a live **Softlock Oracle** that mathematically proves whether a level is winnable before players ever touch it.
+For **Skeleton Crew**, we built a foundation lean enough to read quickly (`@cryptbone/core`, zero runtime dependencies) powering two distinct interactive applications:
+1. **SpecterFlow** (`app-1-specterflow/`): an engineering workflow & protocol verifier that catches minimal counterexamples, replays variable diffs, allows live guard/effect editing, and exports runnable `fast-check` PBT suites and EARS-format spec drafts.
+2. **CryptCraft** (`app-2-cryptcraft/`): a playable haunted escape-room puzzle game with a live **Softlock Oracle** that proves level winnability and flags impossible traps in real time.
 
 ## How We Built It with Kiro
 
-### 1. Kiro CLI vs. IDE & Spec-Driven Development
-We organized the entire monorepo around Kiro's unified `.kiro/` convention (`steering/`, `specs/`, `hooks/`, `agents/`, and `settings/mcp.json`). Instead of ad-hoc vibe coding, we structured requirements in **EARS notation** (`WHEN ... THE SYSTEM SHALL ...`), mapped them to five concrete domain objects (`StateMachineSpec`, `ExecutionSnapshot`, `CausalTrace`, `VerificationReport`, and our zero-`eval` AST evaluator), and tracked implementation waves in `tasks.md`.
+> **[PENDING — TO BE COMPLETED AFTER KIRO LOGIN & PHASE 2 DEVELOPMENT]**  
+> Do not submit this draft until Kiro CLI / IDE has executed the Phase 2 `spec -> tasks -> implement` feature waves and the sections below are populated from real `.kiro/` artifacts, hook logs, MCP calls, and git commits:
+> - **1. Kiro CLI / IDE & Spec-Driven Development**: `[PENDING: record actual requirements.md -> design.md -> tasks.md -> implement execution metrics and comparison vs vibe coding]`
+> - **2. Steering Docs (`.kiro/steering/`)**: `[PENDING: record which steering rules were loaded and how they shaped Kiro's Phase 2 implementation]`
+> - **3. Custom Agents (`.kiro/agents/`)**: `[PENDING: record actual exorcist-reviewer / spec agent invocations and findings]`
+> - **4. Agent Hooks (`.kiro/hooks/`)**: `[PENDING: record real PostFileSave / Stop hook runs and caught regressions]`
+> - **5. MCP (`mcp-server/` + `.kiro/settings/mcp.json`)**: `[PENDING: record actual verify_machine / export_pbt_suite tool calls inside Kiro]`
+> - **6. Property-Based Testing (PBT) in Kiro**: `[PENDING: summarize both internal skeleton/tests/core.pbt.test.ts and Kiro-generated Phase 2 PBT tests]`
+> - **7. Kiro Powers (if used)**: `[PENDING: record any Kiro Powers installed/used, or state N/A]`
 
-### 2. Steering Docs
-Our `.kiro/steering/` files (`product.md`, `tech.md`, `structure.md`) enforced three non-negotiable guardrails across every session:
-- Never use `eval()` or `new Function()` for user-editable guards/invariants—every expression goes through a pure recursive-descent parser.
-- Keep `skeleton/` completely free of UI or Node-only dependencies so it runs identically in browsers, Vitest, and the stdio MCP server.
-- Maintain strict separation between `app-1-specterflow/` and `app-2-cryptcraft/` while sharing the exact same verification kernel.
+## Current Verified Engineering Foundation (Pre-Kiro Phase 1)
 
-### 3. Property-Based Testing (PBT)
-PBT isn't just a test layer in CryptBone—it is part of the product itself.
-- **Internal PBT (`skeleton/tests/core.pbt.test.ts`)**: Uses `fast-check` to generate arbitrary safe boolean/arithmetic expressions and random guarded state graphs, proving replay soundness (`verifyMachine` counterexamples always reproduce identically in `replayTrace`), serialization round-trip equivalence, and BFS shortest-path optimality.
-- **User-Facing PBT Export**: SpecterFlow exports a ready-to-run Vitest + `fast-check` test file for any verified state machine in one click.
-
-### 4. Custom Agents, Hooks & MCP
-- **Custom Agent (`exorcist-reviewer`)**: Configured in `.kiro/agents/` to audit new presets, guards, and invariants while blocking unsafe JS patterns.
-- **Hooks (`.kiro/hooks/`)**: Automated test/hygiene verification on edits to `skeleton/src/**` so kernel invariants cannot regress silently.
-- **MCP Server (`mcp-server/`)**: Wraps `@cryptbone/core` over stdio JSON-RPC (`verify_machine`, `replay_trace`, `export_pbt_suite`, `export_kiro_spec`), allowing Kiro CLI to formally verify state models directly from the terminal.
-
-## Challenges & What We Learned
-
-Designing a safe expression DSL that handles arithmetic, comparisons, boolean logic, and multi-statement effects without `eval()`—while keeping canonical state hashing deterministic across arbitrary variable insertion orders—took careful engineering. Combining BFS model checking with `fast-check` PBT immediately surfaced edge cases like division-by-zero behavior and cyclic self-loops, giving us confidence that both SpecterFlow and CryptCraft rest on rock-solid ground.
+- **Zero-`eval` Expression DSL (`skeleton/src/expr.ts`)**: Pure recursive-descent tokenizer, parser, and evaluator for guards, invariants, and effects with immutable `VarMap` updates.
+- **BFS Model Checker & Replay (`skeleton/src/engine.ts`)**: Canonical state hashing and bounded BFS exploration returning `deadlockTraces`, `invariantViolations`, and `shortestGoalTrace`.
+- **Internal PBT (`skeleton/tests/core.pbt.test.ts`)**: `fast-check` properties verifying expression purity/non-mutation, exact counterexample replay equivalence, JSON serialization round-trip soundness, and BFS shortest-goal optimality.
+- **Stdio MCP Server (`mcp-server/src/index.ts`)**: JSON-RPC 2.0 server exposing `verify_machine`, `replay_trace`, `export_pbt_suite`, and `export_kiro_spec`.
