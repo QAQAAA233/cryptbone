@@ -7,8 +7,6 @@ import {
   getAvailableTransitions,
   stepMachine,
   verifyMachine,
-  validateEffects,
-  validateExpr,
   type ExecutionSnapshot,
   type StateMachineSpec,
 } from '@cryptbone/core';
@@ -18,7 +16,7 @@ import { CryptBoard } from './components/CryptBoard';
 import { LevelStudio } from './components/LevelStudio';
 
 import { makeRunCheckpoint, persistBuiltInRunCheckpoint, restoreCampaignRun } from './run-checkpoint';
-import { makeRunEvidence, replayPlayedHistory } from './run-evidence';
+import { classifyPracticeRuleEdit, makeRunEvidence, practiceRulesAreComplete } from './run-evidence';
 
 // Keep the personal campaign intact during an opt-in review.
 const inCleanReview = () => new URLSearchParams(window.location.search).has('fresh-review');
@@ -115,9 +113,7 @@ export function App() {
     }
   }, [history, initial, levelIdx, manualPractice, spec]);
 
-  const rulesValid = useMemo(() => spec.transitions.every(tr =>
-    validateExpr(tr.guard ?? '').ok && validateEffects(tr.effects ?? '').ok
-  ), [spec]);
+  const rulesValid = useMemo(() => practiceRulesAreComplete(spec), [spec]);
   const report = useMemo(() => {
     try {
       if (!rulesValid) throw new Error('Unfinished rule');
@@ -268,9 +264,9 @@ export function App() {
       ...spec,
       transitions: spec.transitions.map(t => t.id === id ? { ...t, ...patch } : t),
     };
-    // An incompatible earlier move must not grant inventory or a win under new rules.
-    // Do not touch the saved built-in run even if the editor is later typed back to its original value.
-    if (history.length > 1 && !replayPlayedHistory(edited, history)) {
+    // Keep practice paused while a rule is unfinished. Only a valid edit can
+    // invalidate earlier frames; no practice change writes the built-in save.
+    if (classifyPracticeRuleEdit(edited, history) === 'incompatible') {
       setHistory([createInitialSnapshot(edited)]);
       setRuleResetNotice(true);
     }
@@ -307,8 +303,8 @@ export function App() {
   };
 
   const currentNode = spec.nodes.find((n) => n.id === currentSnap.nodeId);
-  const won = currentNode?.kind === 'goal';
-  const lost = currentNode?.kind === 'hazard';
+  const won = rulesValid && currentNode?.kind === 'goal';
+  const lost = rulesValid && currentNode?.kind === 'hazard';
   const isBuiltInWin = won && isBuiltInRun;
   const nextLevel = CRYPT_LEVELS[levelIdx + 1];
 
@@ -458,6 +454,7 @@ export function App() {
           report={report}
           canDownloadEvidence={evidence !== null}
           ruleResetNotice={ruleResetNotice}
+          practicePaused={!rulesValid && history.length > 1}
           onDownloadEvidence={downloadEvidence}
           onUpdateTransition={handleUpdateTransition}
           onApplySoftlockFix={handleApplySoftlockFix}

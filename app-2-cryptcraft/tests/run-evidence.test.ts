@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialSnapshot, stepMachine, type StateMachineSpec } from '@cryptbone/core';
 import { CRYPT_LEVELS } from '../src/levels';
-import { makeRunEvidence, replayPlayedHistory } from '../src/run-evidence';
+import { classifyPracticeRuleEdit, makeRunEvidence, replayPlayedHistory } from '../src/run-evidence';
 
 const original = CRYPT_LEVELS[3].spec;
 const change = (patch: { guard?: string; effects?: string }) => ({
@@ -16,6 +16,12 @@ const live = [initial, vault, exit];
 const oracle = { maxDepth: 32, coverage: 'complete' } as const;
 
 describe('CryptCraft current-run evidence', () => {
+  it('pauses unfinished rules and distinguishes compatible from invalidating completed edits', () => {
+    expect(classifyPracticeRuleEdit(change({ guard: '(' }), live)).toBe('unfinished');
+    expect(classifyPracticeRuleEdit(change({ guard: '', effects: 'silverKey =' }), live)).toBe('unfinished');
+    expect(classifyPracticeRuleEdit(purified, live)).toBe('compatible');
+    expect(classifyPracticeRuleEdit(change({ guard: 'false' }), live)).toBe('incompatible');
+  });
   it('does not let a removed legal route prove a stale escape', () => {
     expect(replayPlayedHistory(original, live)).toBeNull();
     expect(makeRunEvidence(original, live, 'practice', oracle)).toBeNull();

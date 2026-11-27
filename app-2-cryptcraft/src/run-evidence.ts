@@ -1,4 +1,4 @@
-import { createInitialSnapshot, stepMachine, type ExecutionSnapshot, type StateMachineSpec } from '@cryptbone/core';
+import { createInitialSnapshot, stepMachine, validateEffects, validateExpr, type ExecutionSnapshot, type StateMachineSpec } from '@cryptbone/core';
 
 function sameSnapshot(a: ExecutionSnapshot, b: ExecutionSnapshot): boolean {
   const vars = Object.keys(a.vars);
@@ -27,6 +27,16 @@ export function replayPlayedHistory(spec: StateMachineSpec, history: readonly Ex
   } catch {
     return null;
   }
+}
+
+export function practiceRulesAreComplete(spec: StateMachineSpec) {
+  return spec.transitions.every(tr => validateExpr(tr.guard ?? '').ok && validateEffects(tr.effects ?? '').ok);
+}
+
+export function classifyPracticeRuleEdit(spec: StateMachineSpec, history: readonly ExecutionSnapshot[]) {
+  if (!practiceRulesAreComplete(spec)) return 'unfinished';
+  if (history.length <= 1) return 'compatible';
+  return replayPlayedHistory(spec, history) ? 'compatible' : 'incompatible';
 }
 
 export function makeRunEvidence(

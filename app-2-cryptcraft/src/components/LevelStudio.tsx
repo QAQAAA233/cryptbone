@@ -14,6 +14,7 @@ interface LevelStudioProps {
   report: VerificationReport;
   canDownloadEvidence: boolean;
   ruleResetNotice: boolean;
+  practicePaused: boolean;
   onDownloadEvidence: () => void;
   onUpdateTransition: (id: string, patch: { guard?: string; effects?: string }) => void;
   onApplySoftlockFix: () => void;
@@ -27,6 +28,7 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
   report,
   canDownloadEvidence,
   ruleResetNotice,
+  practicePaused,
   onDownloadEvidence,
   onUpdateTransition,
   onApplySoftlockFix,
@@ -103,6 +105,9 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
       <p className="studio-navigation-help" id="level-rules-help">
         Edits are local practice. Moves stay only if they replay with the same state. Press Esc to return to Door Actions.
       </p>
+      {practicePaused && <p className="studio-navigation-help" role="status">
+        Practice is paused while this rule is unfinished. Completing the edit checks your previous moves again.
+      </p>}
       {ruleResetNotice && <p className="studio-navigation-help" role="status">
         Previous moves did not replay under the new rules. Practice restarted at the entrance; the built-in save is unchanged.
       </p>}
