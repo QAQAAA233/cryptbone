@@ -235,6 +235,8 @@ body {
 
 .graph-node {
   cursor: grab;
+  /* Only a touch starting on a node is a drag. Empty canvas still scrolls. */
+  touch-action: none;
 }
 
 .node-title {
@@ -355,11 +357,21 @@ body {
 }
 
 .trace-card {
+  display: block;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: start;
   background: var(--panel-2);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 10px;
   cursor: pointer;
+}
+
+.trace-card:focus-visible {
+  outline: 2px solid #75dcf4;
+  outline-offset: 2px;
 }
 
 .trace-card.selected {
@@ -399,11 +411,13 @@ body {
 }
 
 .trace-name {
+  display: block;
   font-size: 13px;
   font-weight: 600;
 }
 
 .trace-path {
+  display: block;
   font-size: 11px;
   font-family: ui-monospace, monospace;
   color: var(--muted);
@@ -575,3 +589,37 @@ button {
   margin: 0;
   flex: 1;
 }
+
+/* Local replay positions are an extension of the existing scrubber. */
+.replay-bookmark { border-top: 1px solid rgba(124, 166, 184, .42); margin: 0 0 14px; padding: 12px 8px 4px; min-width: 0; }
+.bookmark-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bookmark-actions button { min-height: 42px; max-width: 100%; }
+.replay-bookmark p { margin: 8px 0 0; color: #d7e7f0; font-size: .83rem; overflow-wrap: anywhere; }
+.replay-bookmark button:focus-visible { outline: 2px solid #75dcf4; outline-offset: 2px; }
+
+/* Let the native modal trap focus and fit a phone without affecting the export overlay. */
+.machine-import {
+  width: min(520px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  color: inherit;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.machine-import::backdrop { background: rgba(4, 8, 16, .78); }
+.machine-import p { margin: 12px 0; }
+.machine-file-label { display: grid; gap: 8px; }
+.machine-file-label input { max-width: 100%; color: inherit; }
+.machine-import .modal-footer { flex-wrap: wrap; }
+
+.ears-local-check {
+  max-height: 30vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.ears-local-check summary { cursor: pointer; min-height: 32px; }
+.ears-local-check p { margin: 8px 0; overflow-wrap: anywhere; }
+.ears-local-check summary:focus-visible,
+.scrubber-meta:focus-visible { outline: 2px solid #75dcf4; outline-offset: 2px; }

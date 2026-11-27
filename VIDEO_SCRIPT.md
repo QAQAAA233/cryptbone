@@ -1,31 +1,26 @@
-# CryptBone — Kiroween 2026 Demo Video Script (Target: 2m 45s / < 3m)
+# CryptBone — Kiroween 2026 Demo Video Script (Target: ~2m 05s / < 3m)
 
-> **Audio/Visual Rules**: 100% live app footage (1080p/720p), English voiceover + English subtitles, zero copyrighted music/logos.  
+> **Audio/Visual Rules**: 100% live Chromium footage (1280x720, H.264 + AAC English narration + English `.srt` subtitles), zero copyrighted music/logos.  
 > **Note**: Segments marked `[UPDATE AFTER KIRO SESSIONS]` must be re-recorded/updated after Phase 2 Kiro `spec -> tasks -> implement` features and `.kiro/` artifacts are actually built.
 
 ---
 
-### [0:00 – 0:25] Hook & Shared Root Cause (Portal -> SpecterFlow)
-- **Visual**: Open `CryptBone` portal landing page (`http://127.0.0.1:4173/`). Click **"Launch SpecterFlow"**. Show the *Idempotent Checkout Retry* graph glowing crimson with `HAUNTED — 1 Issue(s)`.
+### [0:00 – 0:18] Hook & Shared Root Cause (Portal -> SpecterFlow)
+- **Visual**: Open `CryptBone` portal landing page (`http://127.0.0.1:4173/`). Highlight the two independent apps and judge walkthrough cards, then click **"Launch SpecterFlow"**.
 - **Voiceover**:
   > "Why does a payment retry silently double-charge a customer, and why does an indie game lock a player in a room with no exit? Both are state-space bugs—and unit tests only check the happy path. Meet CryptBone: one lean, zero-dependency TypeScript skeleton powering two completely different applications."
 
-### [0:25 – 0:55] Inside the Skeleton & Kiro Workflow `[UPDATE AFTER KIRO SESSIONS]`
-- **Visual**: Show repo tree (`skeleton/`, `app-1-specterflow/`, `app-2-cryptcraft/`, `mcp-server/`, and the post-login `.kiro/` specs/steering/hooks), flash `npm test` passing all `fast-check` PBT suites, and show real Kiro CLI spec->tasks->implement session footage.
-- **Voiceover (placeholder until Kiro runs complete)**:
-  > "[UPDATE AFTER KIRO SESSIONS: Describe the actual Kiro spec->tasks->implement workflow, steering docs, and hooks used to build Phase 2 features on top of `@cryptbone/core`'s zero-eval parser, BFS model checker, and `fast-check` PBT suite.]"
-
-### [0:55 – 1:40] App 1: SpecterFlow — Hunting & Exorcising a Double-Charge Bug (+ Kiro-Built Authoring)
-- **Visual**: Back in **SpecterFlow**. Click **"Replay Trace"** on `Idempotent Checkout Retry` (`SUBMIT_PAYMENT -> HTTP_504 -> RETRY_PAYMENT`). Point to Snapshot Vars (`charges: 1 -> 2`). Click **"Apply Fix: Enforce Idempotency Key Guard"** -> badge flips to **`PURIFIED — 0 Poltergeists`**. Open **"Export PBT Suite & Kiro Spec"** modal, switch between `Vitest + fast-check PBT` and `Kiro EARS Spec`. `[UPDATE AFTER KIRO SESSIONS: also demonstrate the Kiro-implemented Custom Spec Builder & Phase 2 preset.]`
+### [0:18 – 0:52] App 1: SpecterFlow — Counterexample Replay, Live Fix & Machine JSON Round-Trip
+- **Visual**: In **SpecterFlow** (`/specterflow/`), click **Replay Trace** on *Idempotent Checkout Retry* (`SUBMIT_PAYMENT -> HTTP_504 -> RETRY_PAYMENT`) showing `charges: 1 -> 2`. Click **Apply Fix: Enforce Idempotency Key Guard** -> badge flips to **Purified Model** (0 violations). Step through the Interactive Sandbox (`SUBMIT_PAYMENT -> HTTP_504 -> RETRY_PAYMENT`, `pending (step 3)`). Open **Export PBT Suite & Kiro Spec**, switch to **Machine JSON**, download, and re-import.
 - **Voiceover**:
-  > "Application one is SpecterFlow. Loading an idempotent checkout workflow, CryptBone's model checker catches a 3-step trace where retrying after a 504 timeout increments `charges` to 2. We apply an idempotency guard, re-verify in under a millisecond, and export both a runnable `fast-check` property test and a Kiro EARS spec."
+  > "Application one is SpecterFlow. Loading an idempotent checkout workflow, CryptBone's model checker catches a three-step counterexample where retrying after a 504 timeout increments charges to two. We apply an idempotency guard, re-verify in milliseconds, test all three steps manually in the sandbox, and export both a runnable fast-check property test and portable Machine JSON."
 
-### [1:40 – 2:25] App 2: CryptCraft — Playable Game & Live Softlock Oracle
-- **Visual**: Switch to **CryptCraft** (`/cryptcraft/`). Play **Level I: The Whispering Foyer** (`LIGHT_BRAZIER` -> `RETURN_FOYER` -> `ENTER_RELIQUARY` -> `CLIMB_STAIRS` -> `UNLOCK_GATE` -> **`ESCAPED IN 5 MOVES!`**). Then click **Level IV: Cursed Mirror (Softlock Demo)** -> highlight red **LIVE SOFTLOCK ORACLE: SOFTLOCK DETECTED** -> click **"Purify Softlock (Unlock Vault Door Guard)"** -> Oracle turns cyan (**`MATHEMATICALLY WINNABLE — 2 moves`**) -> click **"Ask Softlock Oracle Hint"**. `[UPDATE AFTER KIRO SESSIONS: also showcase keyboard controls / Phase 2 level.]`
+### [0:52 – 1:35] App 2: CryptCraft — Playable Escape Room, Softlock Oracle & Browser Resume
+- **Visual**: Return to Portal and click **Launch CryptCraft** (`/cryptcraft/`). Show **Level I: The Whispering Foyer** (`Par 5 moves`), trigger `STEP_IN_DARK` -> **Undo Last Move** inline recovery -> play **LIGHT_BRAZIER** -> close & reopen browser -> resume right from move 1! Then switch to **Level IV: Cursed Mirror (Softlock Demo)** -> highlight **SOFTLOCK DETECTED** -> click **Purify Softlock** -> `OPEN_VAULT` (silver key acquired) -> `ESCAPE_ARCH` -> **ESCAPED IN 2 MOVES!** -> **Download Current Run Evidence**.
 - **Voiceover**:
-  > "Application two is CryptCraft—a playable escape-room puzzle studio running on the exact same skeleton kernel. Players explore cursed chambers, while the Live Softlock Oracle verifies every door edit in real time. In this broken level, the Silver Key is trapped behind its own vault door—the Oracle catches the softlock immediately. Fix the guard, and it proves the shortest escape path on the spot."
+  > "Application two is CryptCraft—a playable escape-room studio built on the exact same skeleton kernel. If you step into darkness, inline undo recovers cleanly, and built-in progress persists across browser restarts by replaying verified move sequences. In Level Four, the silver key is trapped behind its own vault door—the Live Softlock Oracle catches it immediately. Purify the guard, claim the key, escape in two moves, and download the played-run evidence."
 
-### [2:25 – 2:45] Kiro MCP Integration & Closing `[UPDATE AFTER KIRO SESSIONS]`
-- **Visual**: `[UPDATE AFTER KIRO SESSIONS: Show real terminal shot of kiro-cli invoking the cryptbone MCP server's verify_machine tool]`, then return to CryptBone Portal.
+### [1:35 – 2:05] Architecture, Local MCP Verification & Kiro Phase 2 Slate
+- **Visual**: Show repo structure (`skeleton/`, `app-1-specterflow/`, `app-2-cryptcraft/`, `mcp-server/`) and `npm test` + `kiro-workspace-review.mjs --check` passing cleanly. `[UPDATE AFTER KIRO SESSIONS: replace/extend this closing segment with live Kiro CLI spec->tasks->implement & MCP session footage after login.]`
 - **Voiceover**:
-  > "[UPDATE AFTER KIRO SESSIONS: Summarize the live Kiro CLI + MCP verification workflow.] One skeleton, zero runtime bloat, two complete apps. That's CryptBone—thank you!"
+  > "Both independent apps share the same zero-eval TypeScript kernel and stdio MCP server, verified by Vitest and fast-check property tests. That's CryptBone: one skeleton, two complete applications—thank you!"

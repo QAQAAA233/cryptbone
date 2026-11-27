@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "vite --port 5173",
     "build": "vite build",
-    "test": "vitest run tests"
+    "test": "vitest run tests",
+    "review": "vite preview --host 127.0.0.1 --port 5173 --strictPort"
   },
   "dependencies": {
     "@cryptbone/core": "*"

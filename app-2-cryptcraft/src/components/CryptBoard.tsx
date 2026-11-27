@@ -3,19 +3,35 @@ import type { ExecutionSnapshot, StateMachineSpec, TransitionDef } from '@cryptb
 
 interface CryptBoardProps {
   spec: StateMachineSpec;
+  rulesInvalid: boolean;
   snapshot: ExecutionSnapshot;
   availableTransitions: TransitionDef[];
   hintTransitionId: string | null;
+  hintedActionRef: React.Ref<HTMLButtonElement>;
+  hintMessage: string | null;
   unreachableNodeIds: string[];
+  actionHeadingRef: React.Ref<HTMLHeadingElement>;
+  stuckUndoRef: React.Ref<HTMLButtonElement>;
+  onUndoStuck?: () => void;
+  practiceEscape: boolean;
+  onReturnToBuiltIn?: () => void;
   onStep: (transitionId: string) => void;
 }
 
 export const CryptBoard: React.FC<CryptBoardProps> = ({
   spec,
+  rulesInvalid,
   snapshot,
   availableTransitions,
   hintTransitionId,
+  hintedActionRef,
+  hintMessage,
   unreachableNodeIds,
+  actionHeadingRef,
+  stuckUndoRef,
+  onUndoStuck,
+  practiceEscape,
+  onReturnToBuiltIn,
   onStep,
 }) => {
   const nodeMap = new Map(spec.nodes.map((n) => [n.id, n]));
@@ -119,19 +135,45 @@ export const CryptBoard: React.FC<CryptBoardProps> = ({
       </svg>
 
       <div className="action-bar">
-        <div className="action-title">Available Doors &amp; Actions</div>
+        <h3 id="door-actions" ref={actionHeadingRef} tabIndex={-1} className="action-title section-target">
+          Available Doors &amp; Actions
+        </h3>
+        <p className="oracle-status" id="oracle-status" role="status" hidden={!hintMessage}>{hintMessage}</p>
+        {onReturnToBuiltIn && (
+          <div className="practice-recovery">
+            <button className="btn-ghost section-jump" type="button" onClick={onReturnToBuiltIn}
+              aria-describedby="built-in-return-help">
+              Return to Built-in Run
+            </button>
+            <p id="built-in-return-help">
+              Discards this unsaved experiment. Resumes your saved run for this level, or starts at its entrance.
+            </p>
+          </div>
+        )}
         <div className="action-buttons">
-          {availableTransitions.length === 0 ? (
-            <span className="stuck-msg">
-              {nodeMap.get(snapshot.nodeId)?.kind === 'goal'
-                ? 'You escaped the Crypt!'
-                : 'SOFTLOCKED — No unlocked doors remain from here.'}
-            </span>
+          {rulesInvalid ? (
+            <span className="stuck-msg">Unfinished rules. Finish editing before taking another door.</span>
+          ) : availableTransitions.length === 0 ? (
+            nodeMap.get(snapshot.nodeId)?.kind === 'goal' ? (
+              <span className="stuck-msg">
+                {practiceEscape ? 'Practice ended at the exit. No clear was saved.' : 'You escaped the Crypt!'}
+              </span>
+            ) : (
+              <div className="stuck-recovery">
+                <span className="stuck-msg" id="stuck-result">SOFTLOCKED — No unlocked doors remain from here.</span>
+                {onUndoStuck && (
+                  <button type="button" ref={stuckUndoRef} className="btn-ghost section-jump"
+                    aria-describedby="stuck-result" onClick={onUndoStuck}>Undo Last Move</button>
+                )}
+              </div>
+            )
           ) : (
             availableTransitions.map((tr) => (
               <button
                 key={tr.id}
                 className={`door-btn ${tr.id === hintTransitionId ? 'hinted' : ''}`}
+                ref={tr.id === hintTransitionId ? hintedActionRef : undefined}
+                aria-describedby={tr.id === hintTransitionId ? 'oracle-status' : undefined}
                 onClick={() => onStep(tr.id)}
               >
                 {tr.event} -&gt; {nodeMap.get(tr.to)?.label ?? tr.to}

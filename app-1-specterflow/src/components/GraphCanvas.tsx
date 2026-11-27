@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { CausalTrace, NodeDef, StateMachineSpec } from '@cryptbone/core';
 
 interface GraphCanvasProps {
@@ -20,7 +20,26 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
   onMoveNode,
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const drag = useRef<{ nodeId: string; pointer: number; dx: number; dy: number } | null>(null);
+
+  useEffect(() => {
+    const graph = svgRef.current;
+    if (!graph) return;
+    // Chromium can ignore touch-action on SVG <g>. A non-passive listener
+    // on this canvas cancels native panning only for a node-origin touch.
+    const stopNodePan = (event: TouchEvent) => {
+      if (event.touches.length === 1 && event.cancelable &&
+          (drag.current || (event.target instanceof Element && event.target.closest('.graph-node')))) {
+        event.preventDefault();
+      }
+    };
+    graph.addEventListener('touchstart', stopNodePan, { passive: false });
+    graph.addEventListener('touchmove', stopNodePan, { passive: false });
+    return () => {
+      graph.removeEventListener('touchstart', stopNodePan);
+      graph.removeEventListener('touchmove', stopNodePan);
+    };
+  }, []);
 
   const nodeMap = new Map<string, NodeDef>(spec.nodes.map((n) => [n.id, n]));
   const traceFrames = highlightedTrace
@@ -33,12 +52,36 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
     highlightedTrace &&
     (highlightedTrace.status === 'invariant_violated' || highlightedTrace.status === 'deadlock');
 
-  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!draggingId || !svgRef.current) return;
-    const rect = svgRef.current.getBoundingClientRect();
-    const x = Math.max(48, Math.min(610, ((e.clientX - rect.left) / rect.width) * 660));
-    const y = Math.max(42, Math.min(318, ((e.clientY - rect.top) / rect.height) * 360));
-    onMoveNode(draggingId, Math.round(x), Math.round(y));
+  function graphPoint(clientX: number, clientY: number) {
+    const ctm = svgRef.current?.getScreenCTM();
+    if (!ctm) return null;
+    const point = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
+    return Number.isFinite(point.x) && Number.isFinite(point.y) ? point : null;
+  }
+
+  const beginDrag = (event: React.PointerEvent<SVGGElement>, node: NodeDef) => {
+    const svg = svgRef.current;
+    if (event.button !== 0 || drag.current || !svg) return;
+    const point = graphPoint(event.clientX, event.clientY);
+    if (!point) return;
+    try { svg.setPointerCapture(event.pointerId); } catch { return; }
+    // Preserve the point where the node was grabbed; do not snap its center
+    // to the finger. Re-read the SVG transform after resize or rotation.
+    drag.current = { nodeId: node.id, pointer: event.pointerId, dx: node.x - point.x, dy: node.y - point.y };
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    const active = drag.current;
+    if (!active || active.pointer !== event.pointerId) return;
+    const point = graphPoint(event.clientX, event.clientY);
+    if (!point) return;
+    const x = Math.max(48, Math.min(610, point.x + active.dx));
+    const y = Math.max(42, Math.min(318, point.y + active.dy));
+    onMoveNode(active.nodeId, Math.round(x), Math.round(y));
+  };
+
+  const endDrag = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (drag.current?.pointer === event.pointerId) drag.current = null;
   };
 
   return (
@@ -48,8 +91,9 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
         viewBox="0 0 660 360"
         className="graph-svg"
         onPointerMove={handlePointerMove}
-        onPointerUp={() => setDraggingId(null)}
-        onPointerLeave={() => setDraggingId(null)}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onLostPointerCapture={endDrag}
       >
         <defs>
           <marker id="arrow-dim" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
@@ -158,7 +202,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
               key={node.id}
               transform={`translate(${node.x}, ${node.y})`}
               className="graph-node"
-              onPointerDown={() => setDraggingId(node.id)}
+              onPointerDown={event => beginDrag(event, node)}
             >
               {isActive && (
                 <rect

@@ -1,6 +1,13 @@
 import type { StateMachineSpec } from './types.ts';
+import { DEFAULT_VERIFICATION_DEPTH } from './engine.ts';
 
-export function generateFastCheckSuite(spec: StateMachineSpec): string {
+export function generateFastCheckSuite(
+  spec: StateMachineSpec,
+  maxDepth = DEFAULT_VERIFICATION_DEPTH,
+): string {
+  if (!Number.isSafeInteger(maxDepth) || maxDepth < 0) {
+    throw new RangeError('Search moves must be a non-negative integer.');
+  }
   const serialized = JSON.stringify(spec, null, 2);
   return `import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
@@ -8,20 +15,24 @@ import {
   createInitialSnapshot,
   deserializeSpec,
   getAvailableTransitions,
+  getVerificationCoverage,
   stepMachine,
   verifyMachine,
 } from '@cryptbone/core';
 
 const SPEC = deserializeSpec(${JSON.stringify(serialized)});
+const MAX_SEARCH_MOVES = ${maxDepth};
 
 describe('${spec.name.replace(/'/g, "\\'")} — Property-Based Verification', () => {
-  it('model checker confirms zero invariant violations and zero deadlocks', () => {
-    const report = verifyMachine(SPEC);
-    expect(report.invariantViolations).toHaveLength(0);
-    expect(report.deadlockTraces).toHaveLength(0);
+  it('completed model check finds no invariant violations or deadlocks', () => {
+    const report = verifyMachine(SPEC, { maxDepth: MAX_SEARCH_MOVES });
+    expect(report.invariantViolations, 'Counterexample: a safety invariant was violated.').toHaveLength(0);
+    expect(report.deadlockTraces, 'Counterexample: a deadlock was reached.').toHaveLength(0);
+    const coverage = getVerificationCoverage(report);
+    expect(coverage, 'Incomplete model check: search limit or unverified model. A truncated search is not a pass.').toBe('complete');
   });
 
-  it('every arbitrary finite execution path preserves all safety invariants', () => {
+  it('200 sampled paths of up to 24 moves preserve safety invariants', () => {
     fc.assert(
       fc.property(fc.array(fc.nat({ max: 20 }), { minLength: 1, maxLength: 24 }), (choices) => {
         let snap = createInitialSnapshot(SPEC);
@@ -69,7 +80,7 @@ export function generateKiroSpecMarkdown(spec: StateMachineSpec): {
     .map((n) => `\`${n.id}\` (${n.kind})`)
     .join(', ')}\n`;
 
-  const tasksMd = `# Tasks — ${spec.name}\n\n- [x] Define state graph (${spec.nodes.length} nodes, ${spec.transitions.length} transitions)\n- [x] Verify ${spec.invariants.length} safety invariants via \`verifyMachine\`\n- [ ] Export and run \`fast-check\` property-based test suite\n`;
+  const tasksMd = `# Tasks — ${spec.name}\n\n> Draft from the supplied state machine; no checks were run by this export.\n\n- [x] Record supplied state graph (${spec.nodes.length} nodes, ${spec.transitions.length} transitions)\n- [ ] Run \`verifyMachine\` for ${spec.invariants.length} safety invariants and record violations, deadlocks, and search limits\n- [ ] Export and run \`fast-check\` property-based test suite\n`;
 
   return { requirementsMd, designMd, tasksMd };
 }

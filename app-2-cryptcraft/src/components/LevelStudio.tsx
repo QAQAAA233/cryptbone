@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  getVerificationCoverage,
   validateEffects,
   validateExpr,
   type StateMachineSpec,
@@ -11,35 +12,53 @@ interface LevelStudioProps {
   spec: StateMachineSpec;
   level: CryptLevel;
   report: VerificationReport;
+  canDownloadEvidence: boolean;
+  ruleResetNotice: boolean;
+  onDownloadEvidence: () => void;
   onUpdateTransition: (id: string, patch: { guard?: string; effects?: string }) => void;
   onApplySoftlockFix: () => void;
+  rulesHeadingRef: React.Ref<HTMLHeadingElement>;
+  onReturnToActions: () => void;
 }
 
 export const LevelStudio: React.FC<LevelStudioProps> = ({
   spec,
   level,
   report,
+  canDownloadEvidence,
+  ruleResetNotice,
+  onDownloadEvidence,
   onUpdateTransition,
   onApplySoftlockFix,
+  rulesHeadingRef,
+  onReturnToActions,
 }) => {
-  const solvable = report.shortestGoalTrace !== null;
+  const coverage = getVerificationCoverage(report);
+  const witness = report.shortestGoalTrace;
+  const claim = witness ? (coverage === 'complete' ? 'MATHEMATICALLY WINNABLE' : 'ESCAPE PATH FOUND')
+    : coverage === 'partial' ? 'SEARCH LIMIT REACHED'
+    : coverage === 'invalid' ? 'VERIFICATION NOT RUN'
+    : 'SOFTLOCK DETECTED';
 
   return (
     <aside className="oracle-panel">
-      <div className={`oracle-card ${solvable ? 'solvable' : 'softlocked'}`}>
+      <div className={`oracle-card ${witness ? 'solvable' : coverage === 'complete' ? 'softlocked' : ''}`}>
         <div className="oracle-head">
           <span>LIVE SOFTLOCK ORACLE</span>
-          <strong>{solvable ? 'MATHEMATICALLY WINNABLE' : 'SOFTLOCK DETECTED'}</strong>
+          <strong role="status">{claim}</strong>
         </div>
-        {solvable && report.shortestGoalTrace ? (
+        {witness ? (
           <p className="oracle-copy">
-            Proven shortest escape in <strong>{report.shortestGoalTrace.frames.length}</strong>{' '}
-            moves ({report.exploredStates} game states checked in {report.durationMs}ms):
+            {coverage === 'complete' ? 'Proven shortest escape' : 'Replayable escape path found'} in{' '}
+            <strong>{witness.frames.length}</strong> moves ({report.exploredStates} game states checked in {report.durationMs}ms).
+            {coverage === 'partial' && ' Search is incomplete; shortest path and trap coverage are not proven.'}
             <br />
-            <code>
-              {report.shortestGoalTrace.frames.map((f) => f.lastEvent).join(' -> ')}
-            </code>
+            <code>{witness.frames.map((f) => f.lastEvent).join(' -> ')}</code>
           </p>
+        ) : coverage === 'partial' ? (
+          <p className="oracle-copy">No exit was found within this search budget. A softlock is not proven; raise the search limit to keep checking.</p>
+        ) : coverage === 'invalid' ? (
+          <p className="oracle-copy">Check the guard or effect editor. No reachability claim was made.</p>
         ) : (
           <p className="oracle-copy">
             No reachable path leads to any Exit Goal across {report.exploredStates} states.
@@ -49,11 +68,20 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
           </p>
         )}
 
-        {!solvable && level.softlockShowcase && (
+        {!witness && coverage === 'complete' && level.softlockShowcase && (
           <button className="btn-fix" onClick={onApplySoftlockFix}>
             {level.softlockShowcase.fixLabel}
           </button>
         )}
+        <button className="btn-ghost section-jump" type="button" onClick={onDownloadEvidence}
+          disabled={!canDownloadEvidence} aria-describedby="run-evidence-help">
+          Download Current Run Evidence
+        </button>
+        <p className="studio-navigation-help" id="run-evidence-help">
+          {canDownloadEvidence
+            ? 'JSON binds the current rules to actual moves. Oracle coverage is listed separately.'
+            : 'Fix unfinished rules before downloading run evidence.'}
+        </p>
       </div>
 
       {report.deadlockTraces.length > 0 && (
@@ -69,26 +97,55 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
         </div>
       )}
 
-      <div className="section-label">Level Door Guards &amp; Effects (Live Edit)</div>
-      <div className="studio-list">
+      <h3 id="level-rules" ref={rulesHeadingRef} tabIndex={-1} className="section-label section-target">
+        Level Door Guards &amp; Effects (Live Edit)
+      </h3>
+      <p className="studio-navigation-help" id="level-rules-help">
+        Edits are local practice. Moves stay only if they replay with the same state. Press Esc to return to Door Actions.
+      </p>
+      {ruleResetNotice && <p className="studio-navigation-help" role="status">
+        Previous moves did not replay under the new rules. Practice restarted at the entrance; the built-in save is unchanged.
+      </p>}
+      <button className="btn-ghost section-jump" type="button" aria-controls="door-actions"
+        onClick={onReturnToActions}>
+        Back to Door Actions
+      </button>
+      <div className="studio-list" onKeyDown={(e) => {
+        if (e.key === 'Escape' && !e.nativeEvent.isComposing && e.target instanceof HTMLInputElement) {
+          e.preventDefault();
+          onReturnToActions();
+        }
+      }}>
         {spec.transitions.map((tr) => {
           const gValid = validateExpr(tr.guard ?? '');
           const eValid = validateEffects(tr.effects ?? '');
+          const prefix = 'studio-' + tr.id;
+          const titleId = prefix + '-title';
           return (
             <div key={tr.id} className="studio-card">
-              <div className="studio-tr-title">
+              <div id={titleId} className="studio-tr-title">
                 {tr.event} ({tr.from} -&gt; {tr.to})
               </div>
+              <label htmlFor={prefix + '-guard'} id={prefix + '-guard-label'} className="studio-field-label">Guard</label>
               <input
+                id={prefix + '-guard'}
+                aria-labelledby={prefix + '-guard-label ' + titleId}
+                aria-describedby="level-rules-help"
+                aria-invalid={!gValid.ok}
                 className={`studio-input ${gValid.ok ? '' : 'invalid'}`}
                 value={tr.guard ?? ''}
-                placeholder="guard (empty = always open)"
+                placeholder="empty = always open"
                 onChange={(e) => onUpdateTransition(tr.id, { guard: e.target.value })}
               />
+              <label htmlFor={prefix + '-effects'} id={prefix + '-effects-label'} className="studio-field-label">Effects</label>
               <input
+                id={prefix + '-effects'}
+                aria-labelledby={prefix + '-effects-label ' + titleId}
+                aria-describedby="level-rules-help"
+                aria-invalid={!eValid.ok}
                 className={`studio-input ${eValid.ok ? '' : 'invalid'}`}
                 value={tr.effects ?? ''}
-                placeholder="effects (e.g. boneKey = true)"
+                placeholder="e.g. boneKey = true"
                 onChange={(e) => onUpdateTransition(tr.id, { effects: e.target.value })}
               />
             </div>

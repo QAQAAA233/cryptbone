@@ -125,13 +125,23 @@ export function replayTrace(spec: StateMachineSpec, transitionIds: string[]): Ca
   return { initial, frames, status: 'ok' };
 }
 
+export const VERIFICATION_DEPTH_CHOICES = [0, 2, 8, 32, 64] as const;
+export const DEFAULT_VERIFICATION_DEPTH = 32;
+
+export function getVerificationCoverage(
+  report: Pick<VerificationReport, 'exploredStates' | 'truncated'>
+): 'complete' | 'partial' | 'invalid' {
+  if (report.exploredStates === 0) return 'invalid';
+  return report.truncated ? 'partial' : 'complete';
+}
+
 export function verifyMachine(
   spec: StateMachineSpec,
   options: VerificationOptions = {}
 ): VerificationReport {
   const start = performance.now();
   const maxStates = options.maxStates ?? 2500;
-  const maxDepth = options.maxDepth ?? 32;
+  const maxDepth = options.maxDepth ?? DEFAULT_VERIFICATION_DEPTH;
   const maxDeadlocks = options.maxDeadlocks ?? 5;
   const maxViolations = options.maxViolations ?? 5;
 
@@ -145,6 +155,7 @@ export function verifyMachine(
   let shortestGoalTrace: CausalTrace | null = null;
   let exploredTransitions = 0;
   let truncated = false;
+  let foundCounterexample = false;
 
   const initViolation = findViolatedInvariant(spec, initial.vars);
   if (initViolation) {
@@ -193,6 +204,7 @@ export function verifyMachine(
     }
 
     if (node?.kind === 'hazard') {
+      foundCounterexample = true;
       if (deadlockTraces.length < maxDeadlocks) {
         deadlockTraces.push({ initial, frames, status: 'deadlock' });
       }
@@ -201,6 +213,7 @@ export function verifyMachine(
 
     const enabled = getAvailableTransitions(spec, snapshot);
     if (enabled.length === 0) {
+      foundCounterexample = true;
       if (deadlockTraces.length < maxDeadlocks) {
         deadlockTraces.push({ initial, frames, status: 'deadlock' });
       }
@@ -218,6 +231,7 @@ export function verifyMachine(
       const nextFrames = [...frames, next];
 
       if (violatedInvariant) {
+        foundCounterexample = true;
         reachableNodes.add(next.nodeId);
         if (invariantViolations.length < maxViolations) {
           invariantViolations.push({
@@ -256,7 +270,7 @@ export function verifyMachine(
     deadlockTraces,
     invariantViolations,
     shortestGoalTrace,
-    isSound: deadlockTraces.length === 0 && invariantViolations.length === 0,
+    isSound: !truncated && !foundCounterexample,
     durationMs: Math.round((performance.now() - start) * 100) / 100,
   };
 }

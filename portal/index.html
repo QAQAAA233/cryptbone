@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CryptBone — Kiroween 2026 Skeleton Crew</title>
+    <meta name="cryptbone-preview-build" content="__CRYPTBONE_PREVIEW_BUILD__" />
+    <script defer src="./portal-navigation.js"></script>
     <style>
       :root {
         --bg: #08090f;
@@ -54,7 +56,11 @@
       .tag.cyan { color: var(--cyan); }
       .tag.gold { color: var(--gold); }
       .card h2 { margin: 0; font-size: 21px; }
-      .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; flex: 1; }
+      .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+      .guide { padding-inline-start: 1.2rem; margin: 0; font-size: 14px; line-height: 1.55; }
+      .guide li + li { margin-top: 6px; }
+      .guide strong { color: var(--text); }
+      .card .cta { margin: 2px 0 4px; }
       .cta {
         display: inline-block;
         text-decoration: none;
@@ -63,8 +69,19 @@
         font-weight: 700;
         font-size: 13px;
         text-align: center;
+        min-height: 44px;
+        display: grid;
+        align-items: center;
         margin-top: 6px;
       }
+      .cta:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+      [data-portal-status] { margin: 4px 0 0; color: #fbd28a; font-size: 13px; }
+      .preview-build { color: var(--muted); font-size: 12px; margin: 4px 0 12px; }
+      .review-entry { margin: 0 0 18px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 12px; }
+      .review-entry a { color: var(--cyan); display: inline-flex; align-items: center; min-height: 44px; }
+      .review-entry a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+      .review-entry p { margin: 2px 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+      .review-indicator { color: var(--gold); font-size: 13px; }
       .cta.cyan { background: var(--cyan); color: #051614; }
       .cta.gold { background: var(--gold); color: #1b1304; }
       .arch {
@@ -84,31 +101,43 @@
     <main class="wrap">
       <span class="eyebrow">Kiroween 2026 // Skeleton Crew</span>
       <h1>CryptBone</h1>
+      <p class="preview-build">Preview build <code>__CRYPTBONE_PREVIEW_BUILD__</code></p>
       <p class="lead">
-        One lean, zero-dependency TypeScript skeleton (<code>@cryptbone/core</code>) for
-        deterministic guarded state machines, BFS invariant model checking, and property-based
-        testing—powering two completely distinct interactive applications with zero login or API keys.
+        A payment retry should not charge twice. An escape room should have a way out.
+        Try both built-in examples: one shared checker finds the failure, then you fix the rule
+        and test the result. Nothing here sends a payment or needs an account.
       </p>
+      <section class="review-entry" aria-label="Clean review">
+        <a href="./?fresh-review=1" target="_blank" rel="noopener noreferrer" aria-describedby="review-entry-help">Start clean review</a>
+        <p id="review-entry-help">Opens a new tab with no prior saves. Download anything you want to keep; your normal saves stay untouched.</p>
+      </section>
       <section class="cards">
         <article class="card">
           <span class="tag cyan">Application 1 // Engineering Workbench</span>
           <h2>SpecterFlow</h2>
-          <p>
-            Hunt deadlocks, double-charge retries, and split-brain leases in async protocols.
-            Replay minimal counterexample traces step-by-step, edit guards live, and export
-            runnable Vitest + <code>fast-check</code> PBT suites &amp; Kiro EARS specs.
-          </p>
-          <a class="cta cyan" href="./specterflow/">Launch SpecterFlow -&gt;</a>
+          <p>Check that a retry does not count as a second charge.</p>
+          <a class="cta cyan" href="./specterflow/" data-portal-target="specterflow">Launch SpecterFlow -&gt;</a>
+          <ol class="guide" aria-label="SpecterFlow judge walkthrough">
+            <li>Open <strong>Idempotent Checkout Retry</strong> and press <strong>Replay Trace</strong>.
+              At step 3, look for <code>charges: 1 → 2</code> under Snapshot Vars.</li>
+            <li>Press <strong>Apply Fix: Enforce Idempotency Key Guard</strong>.
+              Look for <strong>Purified Model</strong> and zero invariant violations.</li>
+            <li>In <strong>Interactive Step Sandbox</strong>, press
+              <code>SUBMIT_PAYMENT</code>, <code>HTTP_504</code>, then <code>RETRY_PAYMENT</code>.
+              The sandbox reaches <strong>step 3</strong>; the checker still reports no violations.</li>
+          </ol>
         </article>
         <article class="card">
           <span class="tag gold">Application 2 // Haunted Game &amp; Level Studio</span>
           <h2>CryptCraft</h2>
-          <p>
-            Play haunted escape-room puzzles powered by the exact same kernel, then flip on the
-            Live Softlock Oracle to prove level winnability or catch impossible key traps before
-            shipping.
-          </p>
-          <a class="cta gold" href="./cryptcraft/">Launch CryptCraft -&gt;</a>
+          <p>Free the key that is trapped behind its own door.</p>
+          <a class="cta gold" href="./cryptcraft/" data-portal-target="cryptcraft">Launch CryptCraft -&gt;</a>
+          <ol class="guide" aria-label="CryptCraft judge walkthrough">
+            <li>Choose <strong>IV. Cursed Mirror</strong>. The Live Softlock Oracle already shows
+              <strong>SOFTLOCK DETECTED</strong>.</li>
+            <li>Press <strong>Purify Softlock</strong>, then <code>OPEN_VAULT</code> to get the silver key.</li>
+            <li>Choose <code>ESCAPE_ARCH</code>. Look for <strong>ESCAPED IN 2 MOVES!</strong></li>
+          </ol>
         </article>
       </section>
       <div class="arch">

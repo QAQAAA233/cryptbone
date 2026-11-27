@@ -1,0 +1,31 @@
+/* Only the combined Portal release has this navigation; independent app builds stay standalone. */
+.cryptbone-portal-return {
+  padding: 0.375rem 1rem;
+  background: #101726;
+  border-block-end: 1px solid #37425a;
+  font: 600 0.875rem/1.4 system-ui, sans-serif;
+}
+
+.cryptbone-portal-return a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: #f0f4ff;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  border-radius: 0.25rem;
+}
+
+.cryptbone-portal-return a:focus-visible {
+  outline: 2px solid #38f2d2;
+  outline-offset: 0.25rem;
+}
+
+.cryptbone-portal-return .portal-navigation-status {
+  margin: 6px 0 2px;
+  color: #ffda9a;
+  max-width: 60ch;
+  font-size: .875rem;
+}
+.cryptbone-portal-return .preview-build { color: #bbc6dc; font: .75rem ui-monospace, monospace; }
+.cryptbone-portal-return .review-indicator { display: block; color: #ffda9a; font-size: .75rem; }

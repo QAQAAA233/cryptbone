@@ -176,13 +176,31 @@ body {
   font-size: 18px;
 }
 
-.level-banner p {
+.level-banner > div > p:not(.win-pill) {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
 }
 
+.win-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.win-actions .btn-ghost {
+  min-height: 44px;
+  text-align: left;
+}
+
+.level-banner :focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
 .win-pill {
+  margin: 0;
   padding: 6px 12px;
   border-radius: 999px;
   background: rgba(56, 242, 210, 0.16);
@@ -265,7 +283,15 @@ body {
   gap: 8px;
 }
 
+.oracle-status {
+  margin: 0;
+  color: var(--cyan);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .door-btn {
+  min-height: 44px;
   background: #231b35;
   color: var(--gold);
   border: 1px solid rgba(251, 191, 36, 0.45);
@@ -281,6 +307,12 @@ body {
   border-color: var(--cyan);
   color: var(--cyan);
   box-shadow: 0 0 0 2px rgba(56, 242, 210, 0.25);
+}
+
+.stuck-recovery {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
 }
 
 .stuck-msg {
@@ -415,4 +447,53 @@ body {
 
 .studio-input.invalid {
   border-color: var(--rose);
+}
+
+
+.run-save-status {
+  margin: 6px 0 9px;
+  font-size: 0.78rem;
+  color: #c1b7df;
+}
+
+.section-target {
+  margin: 0;
+  scroll-margin-block: 12px;
+}
+
+.section-target:focus {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+.section-jump {
+  min-height: 44px;
+  text-align: left;
+}
+
+.studio-navigation-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.studio-field-label {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.win-pill.practice-win {
+  background: rgba(251, 191, 36, 0.12);
+  color: var(--gold);
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.practice-recovery {
+  margin: 0 0 9px;
+}
+
+.practice-recovery p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
 }

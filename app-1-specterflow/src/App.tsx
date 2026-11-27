@@ -1,8 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   createInitialSnapshot,
+  DEFAULT_VERIFICATION_DEPTH,
+  VERIFICATION_DEPTH_CHOICES,
+  getVerificationCoverage,
   getAvailableTransitions,
   stepMachine,
+  validateEffects,
+  validateExpr,
   verifyMachine,
   type CausalTrace,
   type StateMachineSpec,
@@ -11,73 +16,171 @@ import { SPECTERFLOW_PRESETS } from './presets';
 import { GraphCanvas } from './components/GraphCanvas';
 import { InspectorPanel } from './components/InspectorPanel';
 import { ExportModal } from './components/ExportModal';
+import { MachineImportDialog } from './components/MachineImportDialog';
+import type { MachineImport } from './machine_import';
+import {
+  makeReplayPoint, replayModelTag, replayScope, replayTraceKey, reportTraces,
+  REPLAY_STORAGE_KEY, restoreReplayPoint,
+} from './replay_checkpoint';
+
+// A fresh review tab uses a separate browser storage area. If unavailable,
+// writes fail through the same UI error path; never fall back to personal saves.
+const inCleanReview = () => new URLSearchParams(window.location.search).has('fresh-review');
+const replayStorage = () => inCleanReview() ? window.sessionStorage : window.localStorage;
+const replayScopeLabel = () => inCleanReview() ? 'this review tab' : 'this browser';
 
 export function App() {
   const [presetIdx, setPresetIdx] = useState(0);
   const [spec, setSpec] = useState<StateMachineSpec>(() =>
     structuredClone(SPECTERFLOW_PRESETS[0].spec)
   );
-  const [selectedTrace, setSelectedTrace] = useState<CausalTrace | null>(null);
-  const [traceStep, setTraceStep] = useState(0);
+  const [traceSelection, setTraceSelection] = useState<string | null>(null);
+  const [position, setPosition] = useState<{scope: string; step: number} | null>(null);
   const [playing, setPlaying] = useState(false);
   const [manualSnap, setManualSnap] = useState(() =>
     createInitialSnapshot(SPECTERFLOW_PRESETS[0].spec)
   );
-  const [showExport, setShowExport] = useState(false);
+  const [exportMode, setExportMode] = useState<'pbt' | 'json' | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [presetChange, setPresetChange] = useState<{
+    index: number; kind: 'reset' | 'switch'; trigger: HTMLButtonElement;
+  } | null>(null);
+  const presetDialog = useRef<HTMLDialogElement>(null);
+  const importButton = useRef<HTMLButtonElement>(null);
+  const traceReadout = useRef<HTMLDivElement>(null);
+  const [maxDepth, setMaxDepth] = useState<number>(DEFAULT_VERIFICATION_DEPTH);
 
+  // A write is based on the last bookmark actually read by this tab. Undefined means unreadable.
+  const [bookmarkAtLoad] = useState<string | null | undefined>(() => {
+    try { return replayStorage().getItem(REPLAY_STORAGE_KEY); } catch { return undefined; }
+  });
+  const seenBookmark = useRef(bookmarkAtLoad);
+  const [saved, setSaved] = useState<boolean | null>(
+    bookmarkAtLoad === undefined ? null : bookmarkAtLoad !== null,
+  );
+  const [replayMessage, setReplayMessage] = useState(saved === null
+    ? 'Saved position could not be read. Use Resume saved position to retry before saving.'
+    : `Save a built-in trace position in ${replayScopeLabel()}.`);
   const activePreset = SPECTERFLOW_PRESETS[presetIdx] ?? null;
+  const model = useMemo(() => replayModelTag(spec), [spec]);
+  const isBuiltIn = Boolean(activePreset && model === replayModelTag(activePreset.spec));
+  // Replay tags intentionally ignore geometry. Leaving the editor must still protect the layout.
+  const layoutChanged = Boolean(activePreset && spec.nodes.some((node, i) =>
+    node.x !== activePreset.spec.nodes[i]?.x || node.y !== activePreset.spec.nodes[i]?.y
+  ));
+  const hasEditorEdits = !isBuiltIn || layoutChanged;
+  const editedParts = isBuiltIn ? 'layout' : layoutChanged ? 'rules and layout' : 'rules';
+  const discardTitle = isBuiltIn ? 'Discard layout changes?' :
+    layoutChanged ? 'Discard edited rules and layout?' : 'Discard edited rules?';
+
+  useEffect(() => {
+    if (!hasEditorEdits) return;
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }, [hasEditorEdits]);
+
+  const rulesAreValid = useMemo(() =>
+    spec.invariants.every(({ expr }) => validateExpr(expr).ok) &&
+    spec.transitions.every(({ guard, effects }) =>
+      validateExpr(guard ?? '').ok && validateEffects(effects ?? '').ok),
+  [spec]);
 
   const report = useMemo(() => {
-    try {
-      return verifyMachine(spec);
-    } catch {
-      return {
-        exploredStates: 0,
-        exploredTransitions: 0,
-        truncated: false,
-        reachableNodeIds: [],
-        unreachableNodeIds: spec.nodes.map((n) => n.id),
-        deadlockTraces: [],
-        invariantViolations: [],
-        shortestGoalTrace: null,
-        isSound: false,
-        durationMs: 0,
-      };
+    if (rulesAreValid) {
+      try {
+        return verifyMachine(spec, { maxDepth });
+      } catch {
+        // A model that could not run has no verified results.
+      }
     }
-  }, [spec]);
+    return {
+      exploredStates: 0,
+      exploredTransitions: 0,
+      truncated: false,
+      reachableNodeIds: [],
+      unreachableNodeIds: spec.nodes.map((n) => n.id),
+      deadlockTraces: [],
+      invariantViolations: [],
+      shortestGoalTrace: null,
+      isSound: false,
+      durationMs: 0,
+    };
+  }, [spec, maxDepth, rulesAreValid]);
+  const coverage = getVerificationCoverage(report);
+  const findings = report.invariantViolations.length + report.deadlockTraces.length;
 
-  const effectiveTrace =
-    selectedTrace ??
-    report.invariantViolations[0] ??
-    report.deadlockTraces[0] ??
-    report.shortestGoalTrace ??
-    null;
+  const traces = useMemo(() => reportTraces(report), [report]);
+  const effectiveTrace = traces.find(t => replayTraceKey(t) === traceSelection) ?? traces[0] ?? null;
+  const scope = effectiveTrace ? replayScope(model, maxDepth, replayTraceKey(effectiveTrace)) : '';
+  const length = effectiveTrace?.frames.length ?? 0;
+  const traceStep = position?.scope === scope ? position.step : length;
+  const setTraceStep = (next: number | ((old: number) => number)) => {
+    setPosition(p => {
+      const before = p?.scope === scope ? p.step : length;
+      const value = typeof next === 'function' ? next(before) : next;
+      return {scope,step:Math.max(0, Math.min(length,value))};
+    });
+  };
+
+  useEffect(() => { setPlaying(false); }, [scope]);
 
   useEffect(() => {
-    if (!effectiveTrace) {
-      setTraceStep(0);
-      return;
-    }
-    setTraceStep(effectiveTrace.frames.length);
-    setPlaying(false);
-  }, [effectiveTrace]);
-
-  useEffect(() => {
-    if (!playing || !effectiveTrace) return;
+    if (!playing || !effectiveTrace || presetChange) return;
     if (traceStep >= effectiveTrace.frames.length) {
       setPlaying(false);
       return;
     }
     const timer = setTimeout(() => setTraceStep((s) => s + 1), 650);
     return () => clearTimeout(timer);
-  }, [playing, traceStep, effectiveTrace]);
+  }, [playing, traceStep, effectiveTrace, presetChange]);
 
   const handleSelectPreset = (idx: number) => {
     const nextSpec = structuredClone(SPECTERFLOW_PRESETS[idx].spec);
     setPresetIdx(idx);
     setSpec(nextSpec);
-    setSelectedTrace(null);
+    setTraceSelection(null);
+    setPosition(null);
+    setPlaying(false);
     setManualSnap(createInitialSnapshot(nextSpec));
+  };
+
+  useEffect(() => {
+    const modal = presetDialog.current;
+    if (!presetChange || !modal) return;
+    modal.showModal();
+    return () => modal.close();
+  }, [presetChange]);
+
+  const requestPresetChange = (index: number, kind: 'reset' | 'switch', trigger: HTMLButtonElement) => {
+    if (!hasEditorEdits) handleSelectPreset(index);
+    else setPresetChange({index, kind, trigger});
+  };
+
+  const finishPresetChange = (discard: boolean) => {
+    if (!presetChange) return;
+    setPresetChange(null);
+    if (discard) handleSelectPreset(presetChange.index);
+    requestAnimationFrame(() => {
+      if (presetChange.trigger.isConnected) presetChange.trigger.focus({preventScroll: true});
+    });
+  };
+
+  const closeImport = () => {
+    setImportOpen(false);
+    requestAnimationFrame(() => importButton.current?.focus({ preventScroll: true }));
+  };
+  const openImported = ({ spec: imported, presetIdx: idx }: MachineImport) => {
+    setPresetIdx(idx);
+    setSpec(imported);
+    setTraceSelection(null);
+    setPosition(null);
+    setPlaying(false);
+    setManualSnap(createInitialSnapshot(imported));
+    closeImport();
   };
 
   const handleApplySuggestedFix = () => {
@@ -95,7 +198,7 @@ export function App() {
           : t
       ),
     }));
-    setSelectedTrace(null);
+    setTraceSelection(null);
   };
 
   const handleMoveNode = (nodeId: string, x: number, y: number) => {
@@ -110,7 +213,7 @@ export function App() {
       ...prev,
       transitions: prev.transitions.map((t) => (t.id === id ? { ...t, ...patch } : t)),
     }));
-    setSelectedTrace(null);
+    setTraceSelection(null);
   };
 
   const handleUpdateInvariant = (id: string, expr: string) => {
@@ -118,7 +221,101 @@ export function App() {
       ...prev,
       invariants: prev.invariants.map((inv) => (inv.id === id ? { ...inv, expr } : inv)),
     }));
-    setSelectedTrace(null);
+    setTraceSelection(null);
+  };
+
+  const handleChooseTrace = (t: CausalTrace | null) => {
+    const key = t ? replayTraceKey(t) : null;
+    setTraceSelection(key);
+    setPosition(null);
+    setPlaying(false);
+  };
+
+  const inspectDraftCounterexample = (trace: CausalTrace) => {
+    setExportMode(null);
+    const key = replayTraceKey(trace);
+    setTraceSelection(key);
+    setPosition({ scope: replayScope(model, maxDepth, key), step: 0 });
+    setPlaying(false);
+    requestAnimationFrame(() => traceReadout.current?.focus());
+  };
+
+  const rememberBookmark = (raw: string | null) => {
+    seenBookmark.current = raw;
+    setSaved(raw !== null);
+  };
+
+  const bookmarkIsCurrent = () => {
+    const current = replayStorage().getItem(REPLAY_STORAGE_KEY);
+    if (seenBookmark.current !== undefined && current === seenBookmark.current) return true;
+    setSaved(null);
+    setReplayMessage('Saved position changed in another tab. No change was made. Use Resume saved position to check it before saving or forgetting.');
+    return false;
+  };
+
+  const saveReplay = () => {
+    if (!effectiveTrace || !activePreset || !isBuiltIn) return;
+    const raw = makeReplayPoint(spec, activePreset.spec, maxDepth, effectiveTrace, traceStep);
+    if (!raw) {
+      setReplayMessage('This trace position cannot be saved.');
+      return;
+    }
+    try {
+      if (!bookmarkIsCurrent()) return;
+      replayStorage().setItem(REPLAY_STORAGE_KEY, raw);
+      rememberBookmark(raw);
+      setReplayMessage(`Saved step ${traceStep} / ${length}. Use Resume saved position to continue in ${replayScopeLabel()}.`);
+    } catch {
+      setSaved(null);
+      setReplayMessage('Browser storage is unavailable. No position was saved. Use Resume saved position to retry.');
+    }
+  };
+
+  const resumeReplay = () => {
+    if (!isBuiltIn) {
+      setReplayMessage('Edited rules were preserved. Reset the preset explicitly before resuming.');
+      return;
+    }
+    try {
+      const raw = replayStorage().getItem(REPLAY_STORAGE_KEY);
+      const restored = raw === null ? null : restoreReplayPoint(raw, SPECTERFLOW_PRESETS.map(p => p.spec));
+      rememberBookmark(raw);
+      if (!restored) {
+        setReplayMessage(raw === null ? `No saved position in ${replayScopeLabel()}. Nothing changed.`
+          : 'Saved position no longer matches a verified trace. Nothing changed; you can forget it.');
+        return;
+      }
+      if (restored.spec.id !== spec.id) {
+        if (layoutChanged) {
+          setReplayMessage('Layout changes were preserved. Export Machine JSON or reset this scenario before resuming a different one.');
+          return;
+        }
+        const next = structuredClone(restored.spec);
+        setPresetIdx(SPECTERFLOW_PRESETS.findIndex(p => p.spec.id === next.id));
+        setSpec(next);
+        setManualSnap(createInitialSnapshot(next));
+      }
+      setMaxDepth(restored.depth);
+      setTraceSelection(restored.key);
+      setPosition({scope:replayScope(replayModelTag(restored.spec),restored.depth,restored.key),step:restored.step});
+      setPlaying(false);
+      setReplayMessage(`Resumed step ${restored.step}. Playback is paused.`);
+    } catch {
+      setSaved(null);
+      setReplayMessage('Browser storage is unavailable. Nothing changed. Use Resume saved position to retry.');
+    }
+  };
+
+  const forgetReplay = () => {
+    try {
+      if (!bookmarkIsCurrent()) return;
+      replayStorage().removeItem(REPLAY_STORAGE_KEY);
+      rememberBookmark(null);
+      setReplayMessage('Saved position cleared. The current trace did not change.');
+    } catch {
+      setSaved(null);
+      setReplayMessage('Browser storage is unavailable. No position was cleared. Use Resume saved position to retry.');
+    }
   };
 
   const frames = effectiveTrace ? [effectiveTrace.initial, ...effectiveTrace.frames] : [];
@@ -128,8 +325,8 @@ export function App() {
       : manualSnap;
 
   const manualAvailable = useMemo(
-    () => getAvailableTransitions(spec, manualSnap),
-    [spec, manualSnap]
+    () => coverage === 'invalid' ? [] : getAvailableTransitions(spec, manualSnap),
+    [coverage, spec, manualSnap]
   );
 
   return (
@@ -141,26 +338,38 @@ export function App() {
           <span className="tagline">Protocol &amp; Workflow Poltergeist Exorcist</span>
         </div>
         <div className="telemetry-strip">
-          <div className={`status-badge ${report.isSound ? 'sound' : 'haunted'}`}>
-            {report.isSound
-              ? 'PURIFIED — 0 Poltergeists'
-              : `HAUNTED — ${report.invariantViolations.length + report.deadlockTraces.length} Issue(s)`}
+          <div role="status" className={`status-badge ${report.isSound ? 'sound' : 'haunted'}`}>
+            {coverage === 'invalid' ? 'VERIFICATION NOT RUN'
+              : coverage === 'partial'
+                ? (findings ? `PARTIAL SEARCH — ${findings} Issue(s) Found` : 'SEARCH LIMIT REACHED — Not Verified')
+                : report.isSound ? 'PURIFIED — 0 Poltergeists' : `HAUNTED — ${findings} Issue(s)`}
           </div>
+          <label className="metric-chip">
+            <span>Max search moves</span>
+            <select value={maxDepth} onChange={(e) => {
+              setTraceSelection(null);
+              setPosition(null);
+              setPlaying(false);
+              setMaxDepth(Number(e.currentTarget.value));
+            }}>
+              {VERIFICATION_DEPTH_CHOICES.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
           <div className="metric-chip">
             <span>States</span>
-            <strong>{report.exploredStates}</strong>
+            <strong>{coverage === 'invalid' ? '—' : report.exploredStates}</strong>
           </div>
           <div className="metric-chip">
-            <span>Reachable</span>
+            <span>{coverage === 'complete' ? 'Reachable' : 'Observed'}</span>
             <strong>
-              {report.reachableNodeIds.length}/{spec.nodes.length}
+              {coverage === 'invalid' ? '—' : `${report.reachableNodeIds.length}/${spec.nodes.length}`}
             </strong>
           </div>
           <div className="metric-chip">
             <span>Verify</span>
-            <strong>{report.durationMs}ms</strong>
+            <strong>{coverage === 'invalid' ? '—' : `${report.durationMs}ms`}</strong>
           </div>
-          <button className="btn-ghost" onClick={() => handleSelectPreset(presetIdx)}>
+          <button className="btn-ghost" onClick={event => requestPresetChange(presetIdx, 'reset', event.currentTarget)}>
             Reset Preset
           </button>
         </div>
@@ -174,7 +383,7 @@ export function App() {
               <button
                 key={item.spec.id}
                 className={`preset-btn ${idx === presetIdx ? 'active' : ''}`}
-                onClick={() => handleSelectPreset(idx)}
+                onClick={event => requestPresetChange(idx, idx === presetIdx ? 'reset' : 'switch', event.currentTarget)}
               >
                 <div className="preset-name">{item.spec.name}</div>
                 <div className="preset-domain">{item.spec.domain.toUpperCase()}</div>
@@ -216,14 +425,27 @@ export function App() {
               <h2>{spec.name}</h2>
               <p>{spec.description}</p>
             </div>
+            <button className="btn-ghost" type="button" ref={importButton}
+              onClick={() => setImportOpen(true)}>Open machine JSON</button>
           </div>
+
+          {hasEditorEdits && (
+            <section id="unsaved-rules-notice" className="replay-bookmark" aria-label={isBuiltIn ? 'Unsaved layout changes' : 'Unsaved rule edits'}>
+              <p role="status">{isBuiltIn ? 'Node positions' : layoutChanged ? 'Edited rules and node positions' : 'Edited rules'} are not saved by reload or exit. Export this machine as JSON to keep a copy.</p>
+              <div className="bookmark-actions">
+                <button className="btn-secondary" type="button" onClick={() => setExportMode('json')}>
+                  Export machine JSON
+                </button>
+              </div>
+            </section>
+          )}
 
           <GraphCanvas
             spec={spec}
             activeNodeId={currentTraceSnap.nodeId}
             highlightedTrace={effectiveTrace}
             highlightStep={traceStep}
-            unreachableNodeIds={report.unreachableNodeIds}
+            unreachableNodeIds={coverage === 'complete' ? report.unreachableNodeIds : []}
             onMoveNode={handleMoveNode}
           />
 
@@ -269,7 +491,7 @@ export function App() {
                 Next
               </button>
             </div>
-            <div className="scrubber-meta">
+            <div className="scrubber-meta" ref={traceReadout} tabIndex={-1} aria-label="Trace position" role="status">
               {effectiveTrace ? (
                 <span>
                   Step {traceStep} / {effectiveTrace.frames.length} — Node{' '}
@@ -281,6 +503,20 @@ export function App() {
               )}
             </div>
           </div>
+          <section className="replay-bookmark" aria-label="Saved replay position">
+            <div className="bookmark-actions">
+              <button className="btn-secondary" type="button" disabled={!effectiveTrace || !isBuiltIn || saved === null}
+                onClick={saveReplay}>Save replay position</button>
+              <button className="btn-ghost" type="button" disabled={saved === false}
+                onClick={resumeReplay}>Resume saved position</button>
+              <button className="btn-ghost" type="button" disabled={saved !== true}
+                onClick={forgetReplay}>Forget saved position</button>
+            </div>
+            <p id="replay-bookmark-message" role="status">
+              {replayMessage}
+              {!isBuiltIn && ' Saving is available for unchanged built-in rules only.'}
+            </p>
+          </section>
         </main>
 
         <InspectorPanel
@@ -289,15 +525,34 @@ export function App() {
           report={report}
           activeTrace={effectiveTrace}
           activeStep={traceStep}
-          onSelectTrace={(tr) => setSelectedTrace(tr)}
+          onSelectTrace={handleChooseTrace}
           onApplySuggestedFix={handleApplySuggestedFix}
           onUpdateTransition={handleUpdateTransition}
           onUpdateInvariant={handleUpdateInvariant}
-          onOpenExport={() => setShowExport(true)}
+          onOpenExport={() => setExportMode('pbt')}
         />
       </div>
 
-      {showExport && <ExportModal spec={spec} onClose={() => setShowExport(false)} />}
+      {presetChange && (
+        <dialog ref={presetDialog} className="modal-card machine-import" aria-labelledby="preset-change-title"
+          aria-describedby="preset-change-detail" onCancel={event => { event.preventDefault(); finishPresetChange(false); }}>
+          <div className="modal-header"><h3 id="preset-change-title">{discardTitle}</h3></div>
+          <p id="preset-change-detail">
+            {presetChange.kind === 'reset' ? 'Resetting this scenario' : 'Opening ' + SPECTERFLOW_PRESETS[presetChange.index].spec.name}
+            {' replaces the ' + editedParts + ' currently in the editor. Keep editing to export your Machine JSON first.'}
+          </p>
+          <div className="modal-footer">
+            <button className="btn-primary" type="button" style={{minHeight: 44}} autoFocus onClick={() => finishPresetChange(false)}>Keep editing</button>
+            <button className="btn-secondary" type="button" style={{minHeight: 44}} onClick={() => finishPresetChange(true)}>
+              {presetChange.kind === 'reset' ? 'Discard edits and reset' : 'Discard edits and switch'}
+            </button>
+          </div>
+        </dialog>
+      )}
+      {importOpen && <MachineImportDialog currentSpec={spec} onClose={closeImport} onConfirm={openImported} />}
+      {exportMode && <ExportModal spec={spec} initialFormat={exportMode}
+        localReport={report} maxDepth={maxDepth} onInspectCounterexample={inspectDraftCounterexample}
+        onClose={() => setExportMode(null)} />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  getVerificationCoverage,
   validateEffects,
   validateExpr,
   type CausalTrace,
@@ -34,6 +35,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onOpenExport,
 }) => {
   const [tab, setTab] = useState<'poltergeists' | 'rules'>('poltergeists');
+  const coverage = getVerificationCoverage(report);
+  const findings = report.invariantViolations.length + report.deadlockTraces.length;
 
   const frames = activeTrace ? [activeTrace.initial, ...activeTrace.frames] : [];
   const currentFrame = frames[Math.min(activeStep, Math.max(0, frames.length - 1))];
@@ -46,7 +49,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           className={`tab-btn ${tab === 'poltergeists' ? 'active' : ''}`}
           onClick={() => setTab('poltergeists')}
         >
-          Poltergeists ({report.invariantViolations.length + report.deadlockTraces.length})
+          {coverage === 'invalid' ? 'Results (Unverified)' : `Poltergeists (${findings})`}
         </button>
         <button
           className={`tab-btn ${tab === 'rules' ? 'active' : ''}`}
@@ -58,7 +61,13 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
       {tab === 'poltergeists' ? (
         <div className="panel-body">
-          {!report.isSound && preset?.suggestedFix && (
+          {coverage === 'invalid' && (
+            <p className="fix-desc">No verified results. Check the rules before running verification.</p>
+          )}
+          {coverage === 'partial' && (
+            <p className="fix-desc">Only the states within this search budget were checked. A missing trace is not proof of safety or unreachability.</p>
+          )}
+          {findings > 0 && preset?.suggestedFix && (
             <div className="fix-banner">
               <div className="fix-title">Exorcism Patch Available</div>
               <p className="fix-desc">{preset.suggestedFix.description}</p>
@@ -80,61 +89,67 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           )}
 
           {report.invariantViolations.map((trace, i) => (
-            <div
+            <button
+              type="button"
               key={`viol-${i}`}
               className={`trace-card hazard ${activeTrace === trace ? 'selected' : ''}`}
+              aria-pressed={activeTrace === trace}
               onClick={() => onSelectTrace(trace)}
             >
-              <div className="trace-header">
+              <span className="trace-header">
                 <span className="pill-crimson">Invariant Violated</span>
                 <span>{trace.frames.length} steps</span>
-              </div>
-              <div className="trace-name">{trace.violatedInvariantName}</div>
-              <div className="trace-path">
+              </span>
+              <span className="trace-name">{trace.violatedInvariantName}</span>
+              <span className="trace-path">
                 {trace.frames.map((f) => f.lastEvent).join(' -> ')}
-              </div>
-            </div>
+              </span>
+            </button>
           ))}
 
           {report.deadlockTraces.map((trace, i) => (
-            <div
+            <button
+              type="button"
               key={`dead-${i}`}
               className={`trace-card hazard ${activeTrace === trace ? 'selected' : ''}`}
+              aria-pressed={activeTrace === trace}
               onClick={() => onSelectTrace(trace)}
             >
-              <div className="trace-header">
+              <span className="trace-header">
                 <span className="pill-amber">Deadlock / Trap</span>
                 <span>{trace.frames.length} steps</span>
-              </div>
-              <div className="trace-name">
+              </span>
+              <span className="trace-name">
                 Stuck at{' '}
                 {trace.frames.length > 0
                   ? trace.frames[trace.frames.length - 1].nodeId
                   : trace.initial.nodeId}
-              </div>
-              <div className="trace-path">
+              </span>
+              <span className="trace-path">
                 {trace.frames.length > 0
                   ? trace.frames.map((f) => f.lastEvent).join(' -> ')
                   : '(Initial state has no outgoing transitions)'}
-              </div>
-            </div>
+              </span>
+            </button>
           ))}
 
           {report.shortestGoalTrace && (
-            <div
+            <button
+              type="button"
               className={`trace-card ok ${
                 activeTrace === report.shortestGoalTrace ? 'selected' : ''
               }`}
+              aria-pressed={activeTrace === report.shortestGoalTrace}
               onClick={() => onSelectTrace(report.shortestGoalTrace)}
             >
-              <div className="trace-header">
-                <span className="pill-cyan">Shortest Goal Path</span>
+              <span className="trace-header">
+                <span className="pill-cyan">{coverage === 'complete' ? 'Shortest Goal Path' : 'Goal Path Found'}</span>
                 <span>{report.shortestGoalTrace.frames.length} steps</span>
-              </div>
-              <div className="trace-path">
+              </span>
+              <span className="trace-path">
                 {report.shortestGoalTrace.frames.map((f) => f.lastEvent).join(' -> ')}
-              </div>
-            </div>
+              </span>
+            </button>
           )}
 
           {currentFrame && (

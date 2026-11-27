@@ -14,7 +14,7 @@ export interface CryptLevel {
 export const CRYPT_LEVELS: CryptLevel[] = [
   {
     subtitle: 'Light the brazier, claim the Bone Key, and unlock the Moonlit Exit.',
-    parMoves: 4,
+    parMoves: 5,
     spec: {
       id: 'level-1-foyer',
       name: 'I. The Whispering Foyer',
