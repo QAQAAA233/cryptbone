@@ -1,7 +1,8 @@
 # CryptBone — Deterministic State-Machine & Invariant Skeleton
 
 > **Kiroween 2026 Submission — Category: Skeleton Crew**  
-> Lean, zero-dependency TypeScript kernel (`@cryptbone/core`) powering two completely distinct applications: **SpecterFlow** (protocol & workflow bug exorcist) and **CryptCraft** (haunted escape-room game & live softlock-proving level studio).
+> **License**: MIT ([LICENSE](./LICENSE))  
+> Lean, zero-dependency TypeScript kernel (`@cryptbone/core`, 5 files / 798 LOC) powering two completely distinct applications: **SpecterFlow** (protocol & workflow bug exorcist) and **CryptCraft** (playable haunted escape-room game & live level-rule studio).
 
 ## Why CryptBone?
 
@@ -32,6 +33,12 @@ CryptBone extracts that verification problem into one lean, pure TypeScript skel
 |---|---|---|
 | **1. SpecterFlow** (`app-1-specterflow/`) | Backend / frontend engineers & CS students | Models async workflows (Idempotent Checkout, OAuth PKCE, Distributed Locks, Webhook Backpressure, Auth Token Refresh), catches minimal counterexamples, replays variable diffs step-by-step (with browser replay position save/resume), patches guards live, exports/imports Machine JSON (including legacy BOM files), and exports Vitest + `fast-check` PBT suites & EARS specs. |
 | **2. CryptCraft** (`app-2-cryptcraft/`) | Players & indie game/puzzle designers | Runs playable haunted crypt escape rooms on the exact same `stepMachine` loop, persists built-in multi-chapter progress across browser reloads/restarts (`run-checkpoint.ts`), runs `verifyMachine` live as a **Softlock Oracle** with inline softlock undo recovery, and exports verified played-run evidence JSON. |
+
+## Build Your Own App on the Skeleton
+
+1. Define a `StateMachineSpec` (`nodes`, guarded `transitions`, `effects`, and `invariants`).
+2. Import `verifyMachine` and `stepMachine` from `@cryptbone/core` (`skeleton/src/index.ts`, zero runtime dependencies).
+3. Render the returned state graph, interactive step transitions, and BFS counterexamples (`SpecterFlow` does this in 9 files / 1,870 LOC; `CryptCraft` in 8 files / 1,387 LOC).
 
 ## Quick Start (Zero Login, Zero API Keys)
 
