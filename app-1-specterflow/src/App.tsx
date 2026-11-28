@@ -330,21 +330,22 @@ export function App() {
   );
 
   return (
-    <div className="app-shell">
-      <header className="top-bar">
-        <div className="brand-block">
-          <span className="brand-skull">CryptBone // App 1</span>
-          <h1>SpecterFlow</h1>
-          <span className="tagline">Protocol &amp; Workflow Poltergeist Exorcist</span>
+    <div className="cb-shell app-shell">
+      <header className="cb-header">
+        <div className="cb-brand">
+          <svg className="cb-sigil" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinejoin="round"><path d="M12 2.5a7.5 7.5 0 0 0-7.5 7.5v11l2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8V10A7.5 7.5 0 0 0 12 2.5z" /><circle cx="9.4" cy="10" r="1.3" fill="currentColor" stroke="none" /><circle cx="14.6" cy="10" r="1.3" fill="currentColor" stroke="none" /><path d="M10.4 13.8c1 .7 2.2.7 3.2 0" /></svg>
+          <span className="cb-badge">CryptBone // App 1</span>
+          <h1 className="cb-title">SpecterFlow</h1>
+          <span className="cb-tagline">Protocol &amp; Workflow Poltergeist Exorcist</span>
         </div>
-        <div className="telemetry-strip">
-          <div role="status" className={`status-badge ${report.isSound ? 'sound' : 'haunted'}`}>
+        <div className="cb-toolbar telemetry-strip">
+          <div role="status" className={`cb-status ${coverage !== 'complete' ? 'cb-status--warn' : report.isSound ? 'cb-status--ok' : 'cb-status--danger'}`}>
             {coverage === 'invalid' ? 'VERIFICATION NOT RUN'
               : coverage === 'partial'
                 ? (findings ? `PARTIAL SEARCH — ${findings} Issue(s) Found` : 'SEARCH LIMIT REACHED — Not Verified')
                 : report.isSound ? 'PURIFIED — 0 Poltergeists' : `HAUNTED — ${findings} Issue(s)`}
           </div>
-          <label className="metric-chip">
+          <label className="cb-chip">
             <span>Max search moves</span>
             <select value={maxDepth} onChange={(e) => {
               setTraceSelection(null);
@@ -355,44 +356,44 @@ export function App() {
               {VERIFICATION_DEPTH_CHOICES.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
-          <div className="metric-chip">
+          <div className="cb-chip">
             <span>States</span>
             <strong>{coverage === 'invalid' ? '—' : report.exploredStates}</strong>
           </div>
-          <div className="metric-chip">
+          <div className="cb-chip">
             <span>{coverage === 'complete' ? 'Reachable' : 'Observed'}</span>
             <strong>
               {coverage === 'invalid' ? '—' : `${report.reachableNodeIds.length}/${spec.nodes.length}`}
             </strong>
           </div>
-          <div className="metric-chip">
+          <div className="cb-chip">
             <span>Verify</span>
             <strong>{coverage === 'invalid' ? '—' : `${report.durationMs}ms`}</strong>
           </div>
-          <button className="btn-ghost" onClick={event => requestPresetChange(presetIdx, 'reset', event.currentTarget)}>
+          <button className="cb-btn cb-btn--ghost" onClick={event => requestPresetChange(presetIdx, 'reset', event.currentTarget)}>
             Reset Preset
           </button>
         </div>
       </header>
 
-      <div className="workspace-grid">
-        <aside className="preset-sidebar">
-          <div className="section-label">Haunted Scenarios</div>
-          <div className="preset-list">
+      <div className="cb-grid">
+        <aside className="cb-rail preset-sidebar">
+          <div className="cb-label">Haunted Scenarios</div>
+          <div className="cb-list">
             {SPECTERFLOW_PRESETS.map((item, idx) => (
               <button
                 key={item.spec.id}
-                className={`preset-btn ${idx === presetIdx ? 'active' : ''}`}
+                className={`cb-item ${idx === presetIdx ? 'active' : ''}`}
                 onClick={event => requestPresetChange(idx, idx === presetIdx ? 'reset' : 'switch', event.currentTarget)}
               >
                 <div className="preset-name">{item.spec.name}</div>
-                <div className="preset-domain">{item.spec.domain.toUpperCase()}</div>
+                <div className="cb-item-meta">{item.spec.domain.toUpperCase()}</div>
               </button>
             ))}
           </div>
 
           <div className="sandbox-box">
-            <div className="section-label">Interactive Step Sandbox</div>
+            <div className="cb-label">Interactive Step Sandbox</div>
             <div className="sandbox-state">
               Node: <strong>{manualSnap.nodeId}</strong> (step {manualSnap.step})
             </div>
@@ -400,7 +401,7 @@ export function App() {
               {manualAvailable.map((tr) => (
                 <button
                   key={tr.id}
-                  className="btn-step"
+                  className="cb-btn cb-btn--mono btn-step"
                   onClick={() => {
                     const { next } = stepMachine(spec, manualSnap, tr.id);
                     setManualSnap(next);
@@ -410,7 +411,7 @@ export function App() {
                 </button>
               ))}
               <button
-                className="btn-ghost"
+                className="cb-btn cb-btn--ghost"
                 onClick={() => setManualSnap(createInitialSnapshot(spec))}
               >
                 Reset Sandbox
@@ -419,13 +420,13 @@ export function App() {
           </div>
         </aside>
 
-        <main className="center-stage">
-          <div className="spec-banner">
+        <main className="cb-stage">
+          <div className="cb-stage-head">
             <div>
               <h2>{spec.name}</h2>
               <p>{spec.description}</p>
             </div>
-            <button className="btn-ghost" type="button" ref={importButton}
+            <button className="cb-btn cb-btn--ghost" type="button" ref={importButton}
               onClick={() => setImportOpen(true)}>Open machine JSON</button>
           </div>
 
@@ -433,7 +434,7 @@ export function App() {
             <section id="unsaved-rules-notice" className="replay-bookmark" aria-label={isBuiltIn ? 'Unsaved layout changes' : 'Unsaved rule edits'}>
               <p role="status">{isBuiltIn ? 'Node positions' : layoutChanged ? 'Edited rules and node positions' : 'Edited rules'} are not saved by reload or exit. Export this machine as JSON to keep a copy.</p>
               <div className="bookmark-actions">
-                <button className="btn-secondary" type="button" onClick={() => setExportMode('json')}>
+                <button className="cb-btn" type="button" onClick={() => setExportMode('json')}>
                   Export machine JSON
                 </button>
               </div>
@@ -449,10 +450,10 @@ export function App() {
             onMoveNode={handleMoveNode}
           />
 
-          <div className="scrubber-bar">
+          <div className="cb-card scrubber-bar">
             <div className="scrubber-controls">
               <button
-                className="btn-ghost"
+                className="cb-btn cb-btn--ghost"
                 onClick={() => {
                   setPlaying(false);
                   setTraceStep(0);
@@ -462,14 +463,14 @@ export function App() {
                 |&lt;
               </button>
               <button
-                className="btn-ghost"
+                className="cb-btn cb-btn--ghost"
                 onClick={() => setTraceStep((s) => Math.max(0, s - 1))}
                 disabled={!effectiveTrace || traceStep <= 0}
               >
                 Prev
               </button>
               <button
-                className="btn-primary"
+                className="cb-btn cb-btn--primary"
                 onClick={() => {
                   if (!effectiveTrace) return;
                   if (traceStep >= effectiveTrace.frames.length) setTraceStep(0);
@@ -480,7 +481,7 @@ export function App() {
                 {playing ? 'Pause Replay' : 'Replay Trace'}
               </button>
               <button
-                className="btn-ghost"
+                className="cb-btn cb-btn--ghost"
                 onClick={() =>
                   setTraceStep((s) =>
                     effectiveTrace ? Math.min(effectiveTrace.frames.length, s + 1) : 0
@@ -505,11 +506,11 @@ export function App() {
           </div>
           <section className="replay-bookmark" aria-label="Saved replay position">
             <div className="bookmark-actions">
-              <button className="btn-secondary" type="button" disabled={!effectiveTrace || !isBuiltIn || saved === null}
+              <button className="cb-btn" type="button" disabled={!effectiveTrace || !isBuiltIn || saved === null}
                 onClick={saveReplay}>Save replay position</button>
-              <button className="btn-ghost" type="button" disabled={saved === false}
+              <button className="cb-btn cb-btn--ghost" type="button" disabled={saved === false}
                 onClick={resumeReplay}>Resume saved position</button>
-              <button className="btn-ghost" type="button" disabled={saved !== true}
+              <button className="cb-btn cb-btn--ghost" type="button" disabled={saved !== true}
                 onClick={forgetReplay}>Forget saved position</button>
             </div>
             <p id="replay-bookmark-message" role="status">
@@ -534,7 +535,7 @@ export function App() {
       </div>
 
       {presetChange && (
-        <dialog ref={presetDialog} className="modal-card machine-import" aria-labelledby="preset-change-title"
+        <dialog ref={presetDialog} className="cb-modal modal-card machine-import" aria-labelledby="preset-change-title"
           aria-describedby="preset-change-detail" onCancel={event => { event.preventDefault(); finishPresetChange(false); }}>
           <div className="modal-header"><h3 id="preset-change-title">{discardTitle}</h3></div>
           <p id="preset-change-detail">
@@ -542,8 +543,8 @@ export function App() {
             {' replaces the ' + editedParts + ' currently in the editor. Keep editing to export your Machine JSON first.'}
           </p>
           <div className="modal-footer">
-            <button className="btn-primary" type="button" style={{minHeight: 44}} autoFocus onClick={() => finishPresetChange(false)}>Keep editing</button>
-            <button className="btn-secondary" type="button" style={{minHeight: 44}} onClick={() => finishPresetChange(true)}>
+            <button className="cb-btn cb-btn--primary" type="button" style={{minHeight: 44}} autoFocus onClick={() => finishPresetChange(false)}>Keep editing</button>
+            <button className="cb-btn" type="button" style={{minHeight: 44}} onClick={() => finishPresetChange(true)}>
               {presetChange.kind === 'reset' ? 'Discard edits and reset' : 'Discard edits and switch'}
             </button>
           </div>

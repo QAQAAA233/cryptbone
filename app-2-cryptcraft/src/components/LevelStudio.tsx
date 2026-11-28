@@ -43,8 +43,8 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
     : 'SOFTLOCK DETECTED';
 
   return (
-    <aside className="oracle-panel">
-      <div className={`oracle-card ${witness ? 'solvable' : coverage === 'complete' ? 'softlocked' : ''}`}>
+    <aside className="cb-rail cb-rail--end">
+      <div className={`cb-callout oracle-card ${witness ? 'cb-callout--ok' : coverage === 'complete' ? 'cb-callout--danger' : ''}`}>
         <div className="oracle-head">
           <span>LIVE SOFTLOCK ORACLE</span>
           <strong role="status">{claim}</strong>
@@ -71,11 +71,11 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
         )}
 
         {!witness && coverage === 'complete' && level.softlockShowcase && (
-          <button className="btn-fix" onClick={onApplySoftlockFix}>
+          <button className="cb-btn cb-btn--primary cb-btn--block btn-fix" onClick={onApplySoftlockFix}>
             {level.softlockShowcase.fixLabel}
           </button>
         )}
-        <button className="btn-ghost section-jump" type="button" onClick={onDownloadEvidence}
+        <button className="cb-btn cb-btn--ghost section-jump" type="button" onClick={onDownloadEvidence}
           disabled={!canDownloadEvidence} aria-describedby="run-evidence-help">
           Download Current Run Evidence
         </button>
@@ -87,8 +87,8 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
       </div>
 
       {report.deadlockTraces.length > 0 && (
-        <div className="trap-box">
-          <div className="section-label">Detected Trap Paths ({report.deadlockTraces.length})</div>
+        <div className="cb-card">
+          <div className="cb-label">Detected Trap Paths ({report.deadlockTraces.length})</div>
           {report.deadlockTraces.slice(0, 2).map((d, i) => (
             <div key={i} className="trap-item">
               {d.frames.length > 0
@@ -99,7 +99,7 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
         </div>
       )}
 
-      <h3 id="level-rules" ref={rulesHeadingRef} tabIndex={-1} className="section-label section-target">
+      <h3 id="level-rules" ref={rulesHeadingRef} tabIndex={-1} className="cb-label section-target">
         Level Door Guards &amp; Effects (Live Edit)
       </h3>
       <p className="studio-navigation-help" id="level-rules-help">
@@ -111,7 +111,7 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
       {ruleResetNotice && <p className="studio-navigation-help" role="status">
         Previous moves did not replay under the new rules. Practice restarted at the entrance; the built-in save is unchanged.
       </p>}
-      <button className="btn-ghost section-jump" type="button" aria-controls="door-actions"
+      <button className="cb-btn cb-btn--ghost section-jump" type="button" aria-controls="door-actions"
         onClick={onReturnToActions}>
         Back to Door Actions
       </button>
@@ -127,28 +127,28 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
           const prefix = 'studio-' + tr.id;
           const titleId = prefix + '-title';
           return (
-            <div key={tr.id} className="studio-card">
+            <div key={tr.id} className="cb-card">
               <div id={titleId} className="studio-tr-title">
                 {tr.event} ({tr.from} -&gt; {tr.to})
               </div>
-              <label htmlFor={prefix + '-guard'} id={prefix + '-guard-label'} className="studio-field-label">Guard</label>
+              <label htmlFor={prefix + '-guard'} id={prefix + '-guard-label'} className="cb-field-label">Guard</label>
               <input
                 id={prefix + '-guard'}
                 aria-labelledby={prefix + '-guard-label ' + titleId}
                 aria-describedby="level-rules-help"
                 aria-invalid={!gValid.ok}
-                className={`studio-input ${gValid.ok ? '' : 'invalid'}`}
+                className={`cb-input ${gValid.ok ? '' : 'invalid'}`}
                 value={tr.guard ?? ''}
                 placeholder="empty = always open"
                 onChange={(e) => onUpdateTransition(tr.id, { guard: e.target.value })}
               />
-              <label htmlFor={prefix + '-effects'} id={prefix + '-effects-label'} className="studio-field-label">Effects</label>
+              <label htmlFor={prefix + '-effects'} id={prefix + '-effects-label'} className="cb-field-label">Effects</label>
               <input
                 id={prefix + '-effects'}
                 aria-labelledby={prefix + '-effects-label ' + titleId}
                 aria-describedby="level-rules-help"
                 aria-invalid={!eValid.ok}
-                className={`studio-input ${eValid.ok ? '' : 'invalid'}`}
+                className={`cb-input ${eValid.ok ? '' : 'invalid'}`}
                 value={tr.effects ?? ''}
                 placeholder="e.g. boneKey = true"
                 onChange={(e) => onUpdateTransition(tr.id, { effects: e.target.value })}

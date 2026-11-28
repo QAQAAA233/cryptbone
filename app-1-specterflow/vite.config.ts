@@ -6,8 +6,10 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   resolve: {
-    alias: {
-      '@cryptbone/core': path.resolve(__dirname, '../skeleton/src/index.ts'),
-    },
+    alias: [
+      { find: /^@cryptbone\/core$/, replacement: path.resolve(__dirname, '../skeleton/src/index.ts') },
+      // Shared skeleton UI (tokens, themes, components).
+      { find: /^@cryptbone\/core\/ui\//, replacement: path.resolve(__dirname, '../skeleton/ui') + '/' },
+    ],
   },
 });

@@ -1,0 +1,89 @@
+/*
+ * CryptBone skeleton UI: shared design tokens.
+ *
+ * The skeleton owns every structural value (type scale, spacing, radii, motion,
+ * bone neutrals). An app only fills the theme slots at the bottom of this file
+ * (`--cb-accent`, `--cb-ok`, `--cb-danger`, `--cb-warn`, `--cb-tint`), so two apps
+ * built on the same skeleton look related but never identical. Named palettes live
+ * in themes.css and are chosen with data-cb-theme on any element.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Bone neutrals: warm off-white text on near-black crypt stone. */
+  --cb-void: #050407;
+  --cb-stone-0: #0a090d;
+  --cb-stone-1: #110f16;
+  --cb-stone-2: #17141e;
+  --cb-stone-3: #1f1b28;
+  --cb-bone: #efe7d6;
+  --cb-bone-dim: #b3aa9c;
+  --cb-bone-faint: #7d7569;
+  --cb-line: rgba(239, 231, 214, 0.1);
+  --cb-line-strong: rgba(239, 231, 214, 0.2);
+
+  /* Type: engraved display serif for names, clean UI sans, mono for rules. */
+  --cb-font-display: 'Cinzel', 'Trajan Pro', 'Cormorant SC', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  --cb-font-ui: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --cb-font-mono: 'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', ui-monospace, Consolas, monospace;
+  --cb-text-2xs: 10.5px;
+  --cb-text-xs: 11.5px;
+  --cb-text-sm: 12.5px;
+  --cb-text-md: 14px;
+  --cb-text-lg: 17px;
+  --cb-text-xl: 22px;
+  --cb-text-2xl: clamp(26px, 3vw, 34px);
+  --cb-text-hero: clamp(40px, 7vw, 76px);
+  --cb-tracking-caps: 0.14em;
+
+  /* Spacing and shape. */
+  --cb-space-1: 4px;
+  --cb-space-2: 8px;
+  --cb-space-3: 12px;
+  --cb-space-4: 16px;
+  --cb-space-5: 20px;
+  --cb-space-6: 28px;
+  --cb-radius-sm: 6px;
+  --cb-radius-md: 10px;
+  --cb-radius-lg: 16px;
+  --cb-radius-pill: 999px;
+  --cb-hit: 44px;
+  --cb-rail-start: 260px;
+  --cb-rail-end: 352px;
+
+  /* Motion. Animate only transform, opacity and stroke-dashoffset, and never on an
+   * element that carries a filter: without a GPU every such frame is re-rasterized.
+   * Everything collapses to 0 under prefers-reduced-motion (crew.css). */
+  --cb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cb-dur-fast: 140ms;
+  --cb-dur: 260ms;
+
+  /* Theme slots: each app overrides these five, nothing else. */
+  --cb-accent: #5ef2c4;
+  --cb-ok: #5ef2c4;
+  --cb-danger: #ff4d6d;
+  --cb-warn: #f5b544;
+  --cb-tint: #12202c;
+  --cb-accent-ink: #06110e;
+
+}
+
+/* Derived from the slots. Recomputed wherever a theme is chosen, so one subtree
+ * (a portal card) can wear a different theme than the page. */
+:root,
+[data-cb-theme] {
+  --cb-accent-soft: color-mix(in srgb, var(--cb-accent) 14%, transparent);
+  --cb-accent-line: color-mix(in srgb, var(--cb-accent) 45%, transparent);
+  --cb-accent-glow: color-mix(in srgb, var(--cb-accent) 35%, transparent);
+  --cb-ok-soft: color-mix(in srgb, var(--cb-ok) 13%, transparent);
+  --cb-ok-line: color-mix(in srgb, var(--cb-ok) 45%, transparent);
+  --cb-danger-soft: color-mix(in srgb, var(--cb-danger) 14%, transparent);
+  --cb-danger-line: color-mix(in srgb, var(--cb-danger) 50%, transparent);
+  --cb-danger-text: color-mix(in srgb, var(--cb-danger) 70%, white);
+  --cb-warn-soft: color-mix(in srgb, var(--cb-warn) 14%, transparent);
+  --cb-warn-line: color-mix(in srgb, var(--cb-warn) 45%, transparent);
+  --cb-surface-1: color-mix(in srgb, var(--cb-tint) 35%, var(--cb-stone-1));
+  --cb-surface-2: color-mix(in srgb, var(--cb-tint) 45%, var(--cb-stone-2));
+  --cb-surface-3: color-mix(in srgb, var(--cb-tint) 55%, var(--cb-stone-3));
+  --cb-focus: 0 0 0 2px var(--cb-stone-0), 0 0 0 4px var(--cb-accent);
+}

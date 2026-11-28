@@ -336,43 +336,44 @@ export function App() {
   }, [available.length, history, levelIdx, won]);
 
   return (
-    <div className="crypt-shell">
-      <header className="crypt-header">
-        <div className="crypt-brand">
-          <span className="crypt-badge">CryptBone // App 2</span>
-          <h1>CryptCraft</h1>
-          <span className="crypt-sub">Haunted Escape-Room &amp; Softlock-Proving Studio</span>
+    <div className="cb-shell">
+      <header className="cb-header">
+        <div className="cb-brand">
+          <svg className="cb-sigil" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinejoin="round"><path d="M4.5 21.5V10a7.5 7.5 0 0 1 15 0v11.5z" /><path d="M2.5 21.5h19" /><circle cx="12" cy="11" r="1.8" fill="currentColor" stroke="none" /><path d="M12 12.5v3.5" strokeWidth={2} /></svg>
+          <span className="cb-badge">CryptBone // App 2</span>
+          <h1 className="cb-title">CryptCraft</h1>
+          <span className="cb-tagline">Haunted Escape-Room &amp; Softlock-Proving Studio</span>
         </div>
-        <div className="crypt-controls">
-          <button className="btn-oracle" disabled={coverage === 'invalid'} onClick={() => setShowHint((h) => !h)}>
+        <div className="cb-toolbar">
+          <button className="cb-btn cb-btn--soft" disabled={coverage === 'invalid'} onClick={() => setShowHint((h) => !h)}>
             {showHint ? 'Hide Oracle Path' : 'Ask Softlock Oracle Hint'}
           </button>
-          <label>
+          <label className="cb-chip">
             Max search moves{' '}
             <select value={maxDepth} onChange={(e) => setMaxDepth(Number(e.currentTarget.value))}>
               {VERIFICATION_DEPTH_CHOICES.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
-          <button className="btn-ghost" onClick={handleUndo} disabled={history.length <= 1}>
+          <button className="cb-btn cb-btn--ghost" onClick={handleUndo} disabled={history.length <= 1}>
             Undo Move
           </button>
-          <button className="btn-ghost" onClick={handleResetRun}>
+          <button className="cb-btn cb-btn--ghost" onClick={handleResetRun}>
             {isBuiltInRun ? 'Restart Level' : 'Restart with Current Rules'}
           </button>
-          <button className="btn-ghost section-jump" type="button" aria-controls="level-rules"
+          <button className="cb-btn cb-btn--ghost section-jump" type="button" aria-controls="level-rules"
             onClick={() => rulesHeading.current?.focus()}>
             Edit Level Rules
           </button>
         </div>
       </header>
 
-      <div className="crypt-grid">
-        <aside className="level-sidebar">
-          <div className="section-label">Crypt Campaigns</div>
+      <div className="cb-grid">
+        <aside className="cb-rail level-sidebar">
+          <div className="cb-label">Crypt Campaigns</div>
           {CRYPT_LEVELS.map((lvl, idx) => (
             <button
               key={lvl.spec.id}
-              className={`level-btn ${idx === levelIdx ? 'active' : ''}`}
+              className={`cb-item level-btn ${idx === levelIdx ? 'active' : ''}`}
               aria-current={idx === levelIdx ? 'step' : undefined}
               onClick={() => selectLevel(idx)}
             >
@@ -381,8 +382,8 @@ export function App() {
             </button>
           ))}
 
-          <div className="hud-card">
-            <div className="section-label">Explorer Inventory &amp; State</div>
+          <div className="cb-card hud-card">
+            <div className="cb-label">Explorer Inventory &amp; State</div>
             <p className="run-save-status" role="status">{saveNotice}</p>
             <div className="hud-row">
               <span>Moves Taken</span>
@@ -399,15 +400,15 @@ export function App() {
           </div>
         </aside>
 
-        <main className="crypt-stage">
-          <div className="level-banner">
+        <main className="cb-stage">
+          <div className="cb-stage-head level-banner">
             <div>
               <h2 ref={stageHeading} tabIndex={-1}>{spec.name}</h2>
               <p>{activeLevel.subtitle}</p>
             </div>
             {won && (
               <div className="win-actions">
-                <p className={isBuiltInWin ? 'win-pill' : 'win-pill practice-win'} ref={winResult} tabIndex={-1}>
+                <p className={isBuiltInWin ? 'cb-status cb-status--ok win-pill' : 'cb-status cb-status--ok win-pill cb-status--warn practice-win'} ref={winResult} tabIndex={-1}>
                   {isBuiltInWin ? 'ESCAPED' : 'PRACTICE ESCAPE'} IN {currentSnap.step} MOVES{isBuiltInWin ? '!' : ' — NOT SAVED'}
                 </p>
                 {!isBuiltInWin && (
@@ -416,18 +417,18 @@ export function App() {
                   </p>
                 )}
                 {isBuiltInWin && nextLevel && (
-                  <button className="btn-ghost" onClick={() => selectLevel(levelIdx + 1)}>
+                  <button className="cb-btn cb-btn--ghost" onClick={() => selectLevel(levelIdx + 1)}>
                     Continue to {nextLevel.spec.name}
                   </button>
                 )}
                 {isBuiltInWin && (
-                  <button type="button" className="btn-ghost" onClick={handleResetRun}>
+                  <button type="button" className="cb-btn cb-btn--ghost" onClick={handleResetRun}>
                     Replay this level
                   </button>
                 )}
               </div>
             )}
-            {lost && <div className="loss-pill">CLAIMED BY THE CRYPT!</div>}
+            {lost && <div className="cb-status cb-status--danger">CLAIMED BY THE CRYPT!</div>}
           </div>
 
           <CryptBoard

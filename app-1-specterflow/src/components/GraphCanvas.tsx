@@ -85,7 +85,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
   };
 
   return (
-    <div className="graph-frame">
+    <div className="cb-canvas graph-frame">
       <svg
         ref={svgRef}
         viewBox="0 0 660 360"
@@ -97,16 +97,16 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
       >
         <defs>
           <marker id="arrow-dim" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-            <path d="M0,1 L7,4 L0,7 Z" fill="#52607a" />
+            <path d="M0,1 L7,4 L0,7 Z" className="cb-arrow" />
           </marker>
           <marker id="arrow-cyan" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-            <path d="M0,1 L7,4 L0,7 Z" fill="#38f2d2" />
+            <path d="M0,1 L7,4 L0,7 Z" className="cb-arrow cb-arrow--path" />
           </marker>
           <marker id="arrow-crimson" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-            <path d="M0,1 L7,4 L0,7 Z" fill="#ff4d6d" />
+            <path d="M0,1 L7,4 L0,7 Z" className="cb-arrow cb-arrow--danger" />
           </marker>
           <pattern id="crypt-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-            <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(148,163,184,0.08)" strokeWidth="1" />
+            <path d="M 24 0 L 0 0 0 24" fill="none" className="cb-map-grid" strokeWidth="1" />
           </pattern>
         </defs>
 
@@ -118,7 +118,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
           if (!from || !to) return null;
 
           const isActive = activeTransitionIds.has(tr.id);
-          const stroke = isActive ? (isTraceViolation ? '#ff4d6d' : '#38f2d2') : '#475569';
+          const edgeState = isActive ? (isTraceViolation ? 'danger' : 'path') : null;
           const marker = isActive
             ? isTraceViolation
               ? 'url(#arrow-crimson)'
@@ -158,18 +158,14 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
             <g key={tr.id}>
               <path
                 d={pathD}
-                fill="none"
-                stroke={stroke}
-                strokeWidth={isActive ? 2.6 : 1.5}
-                strokeDasharray={isActive ? '6 4' : undefined}
-                className={isActive ? 'spectral-edge-active' : undefined}
+                className={`cb-edge${edgeState ? ' cb-edge--' + edgeState : ''}`}
                 markerEnd={marker}
               />
               <text
                 x={labelX}
                 y={labelY}
                 textAnchor="middle"
-                className={`edge-label ${isActive ? 'edge-label-active' : ''}`}
+                className={`cb-edge-label${edgeState ? ' cb-edge-label--' + edgeState : ''}`}
               >
                 {tr.event}
               </text>
@@ -184,24 +180,16 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
           const isGoal = node.kind === 'goal';
           const isHazard = node.kind === 'hazard';
 
-          let fill = '#151926';
-          let border = '#334155';
-          if (isGoal) {
-            fill = '#0f2926';
-            border = '#2dd4bf';
-          } else if (isHazard) {
-            fill = '#2b131b';
-            border = '#fb7185';
-          }
-          if (isActive) {
-            border = isTraceViolation ? '#ff4d6d' : '#38f2d2';
-          }
+          const nodeClass = ['cb-node', 'graph-node',
+            isGoal && 'cb-node--goal', isHazard && 'cb-node--hazard', isUnreachable && 'cb-node--sealed',
+            isActive && 'cb-node--current', isActive && isTraceViolation && 'cb-node--alarm',
+          ].filter(Boolean).join(' ');
 
           return (
             <g
               key={node.id}
               transform={`translate(${node.x}, ${node.y})`}
-              className="graph-node"
+              className={nodeClass}
               onPointerDown={event => beginDrag(event, node)}
             >
               {isActive && (
@@ -211,9 +199,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
                   width={116}
                   height={54}
                   rx={12}
-                  fill="none"
-                  stroke={isTraceViolation ? 'rgba(255,77,109,0.55)' : 'rgba(56,242,210,0.55)'}
-                  strokeWidth={4}
+                  className="cb-node-halo"
                 />
               )}
               <rect
@@ -222,15 +208,12 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
                 width={108}
                 height={46}
                 rx={10}
-                fill={fill}
-                stroke={border}
-                strokeWidth={isActive ? 2.4 : 1.5}
-                strokeDasharray={isUnreachable ? '4 3' : undefined}
+                className="cb-node-body"
               />
-              <text y={-2} textAnchor="middle" className="node-title">
+              <text y={-2} textAnchor="middle" className="cb-node-title">
                 {node.label}
               </text>
-              <text y={14} textAnchor="middle" className="node-subtitle">
+              <text y={14} textAnchor="middle" className="cb-node-tag">
                 {isInitial ? 'START' : isGoal ? 'GOAL' : isHazard ? 'HAZARD' : node.id}
                 {isUnreachable ? ' (DEAD)' : ''}
               </text>

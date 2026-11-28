@@ -1,0 +1,38 @@
+/*
+ * CryptBone skeleton UI: the crew roster of palettes.
+ *
+ * Each app on the skeleton picks one with data-cb-theme on <html>. A theme sets
+ * the six slots from tokens.css and nothing else; every derived color, surface
+ * and glow follows automatically. The portal shows both by setting the attribute
+ * on each app card.
+ */
+
+/* SpecterFlow: ectoplasm teal on moonlit slate. */
+[data-cb-theme='specterflow'] {
+  --cb-accent: #5ef2c4;
+  --cb-ok: #5ef2c4;
+  --cb-danger: #ff4d6d;
+  --cb-warn: #f5b544;
+  --cb-tint: #10243a;
+  --cb-accent-ink: #03140f;
+}
+
+/* CryptCraft: candlelight gold in a violet crypt. */
+[data-cb-theme='cryptcraft'] {
+  --cb-accent: #f7b548;
+  --cb-ok: #5ef2c4;
+  --cb-danger: #ff5f7e;
+  --cb-warn: #f7b548;
+  --cb-tint: #22123a;
+  --cb-accent-ink: #1f1302;
+}
+
+/* Portal: bone and moonlight, so neither app's color owns the front door. */
+[data-cb-theme='portal'] {
+  --cb-accent: #e9dcc0;
+  --cb-ok: #5ef2c4;
+  --cb-danger: #ff5f7e;
+  --cb-warn: #f7b548;
+  --cb-tint: #1a1830;
+  --cb-accent-ink: #15110a;
+}

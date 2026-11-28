@@ -33,6 +33,8 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.copyFileSync(path.join(PORTAL_DIR, 'index.html'), path.join(OUT_DIR, 'index.html'));
 fs.copyFileSync(path.join(PORTAL_DIR, 'portal-return.css'), path.join(OUT_DIR, 'portal-return.css'));
 fs.copyFileSync(path.join(PORTAL_DIR, 'portal-navigation.js'), path.join(OUT_DIR, 'portal-navigation.js'));
+// The portal page is plain HTML, so it links the skeleton UI files directly.
+fs.cpSync(path.join(ROOT, 'skeleton', 'ui'), path.join(OUT_DIR, 'skeleton-ui'), { recursive: true, filter: src => !src.endsWith('.md') });
 
 runViteBuild('app-1-specterflow', 'specterflow');
 runViteBuild('app-2-cryptcraft', 'cryptcraft');

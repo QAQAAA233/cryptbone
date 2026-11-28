@@ -1,187 +1,51 @@
-:root {
-  --bg: #0c0913;
-  --panel: #14101f;
-  --panel-2: #1c172b;
-  --border: #31294a;
-  --text: #f5f3ff;
-  --muted: #a59ec2;
-  --gold: #fbbf24;
-  --cyan: #38f2d2;
-  --rose: #fb7185;
-}
+/*
+ * CryptCraft theme: candlelight gold in a violet crypt.
+ * Layout, type, buttons, cards and the machine map all come from the skeleton
+ * (skeleton/ui/crew.css); the palette is registered in skeleton/ui/themes.css and
+ * chosen by data-cb-theme in index.html. This file only styles what exists in CryptCraft alone.
+ */
 
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: radial-gradient(circle at top left, #201536 0%, var(--bg) 58%);
-  color: var(--text);
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  min-height: 100vh;
-}
-
-.crypt-shell {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-}
-
-.crypt-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 22px;
-  border-bottom: 1px solid var(--border);
-  background: rgba(15, 11, 24, 0.92);
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.crypt-brand {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.crypt-badge {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--gold);
-  border: 1px solid rgba(251, 191, 36, 0.4);
-  padding: 3px 8px;
-  border-radius: 999px;
-}
-
-.crypt-brand h1 {
-  margin: 0;
-  font-size: 20px;
-}
-
-.crypt-sub {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.crypt-controls {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.crypt-grid {
-  display: grid;
-  grid-template-columns: 245px 1fr 340px;
-  flex: 1;
-}
-
-@media (max-width: 1100px) {
-  .crypt-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.level-sidebar,
-.oracle-panel {
-  background: var(--panel);
-  border-right: 1px solid var(--border);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.oracle-panel {
-  border-right: none;
-  border-left: 1px solid var(--border);
-  overflow-y: auto;
-}
-
-.section-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  font-weight: 700;
-}
-
-.level-btn {
-  text-align: left;
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 10px;
-  padding: 10px 12px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
+/* Campaign list */
 .level-btn small {
-  color: var(--gold);
-  font-size: 11px;
-  font-weight: 500;
+  color: var(--cb-accent);
+  font-size: var(--cb-text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
-.level-btn.active {
-  border-color: var(--gold);
-  background: rgba(251, 191, 36, 0.1);
-}
-
+/* Inventory, pinned to the bottom of the rail like a game HUD. */
 .hud-card {
   margin-top: auto;
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  border-color: color-mix(in srgb, var(--cb-accent) 25%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cb-accent) 6%, var(--cb-surface-2)), var(--cb-surface-1));
 }
 
 .hud-row {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
-  color: var(--muted);
+  gap: var(--cb-space-2);
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--cb-line);
+  font-size: var(--cb-text-xs);
+  color: var(--cb-bone-dim);
+}
+
+.hud-row:last-child {
+  border-bottom: none;
 }
 
 .hud-row strong {
-  color: var(--text);
-  font-family: ui-monospace, monospace;
+  color: var(--cb-bone);
+  font-family: var(--cb-font-mono);
 }
 
-.crypt-stage {
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.run-save-status {
+  margin: 0 0 var(--cb-space-1);
+  font-size: var(--cb-text-xs);
+  color: var(--cb-bone-dim);
 }
 
-.level-banner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.level-banner h2 {
-  margin: 0 0 4px;
-  font-size: 18px;
-}
-
-.level-banner > div > p:not(.win-pill) {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
+/* Stage */
 .win-actions {
   display: flex;
   flex-direction: column;
@@ -189,271 +53,166 @@ body {
   gap: 6px;
 }
 
-.win-actions .btn-ghost {
-  min-height: 44px;
+.win-actions .cb-btn {
+  min-height: var(--cb-hit);
   text-align: left;
 }
 
-.level-banner :focus-visible {
-  outline: 2px solid var(--cyan);
-  outline-offset: 3px;
-}
-
 .win-pill {
+  font-size: var(--cb-text-sm);
+  animation: cb-rise var(--cb-dur) var(--cb-ease) both;
+}
+
+.cb-status--ok.win-pill {
+  box-shadow: 0 0 30px -6px var(--cb-ok);
+}
+
+.practice-win-note {
   margin: 0;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(56, 242, 210, 0.16);
-  color: var(--cyan);
-  border: 1px solid rgba(56, 242, 210, 0.45);
-  font-weight: 700;
-  font-size: 12px;
+  max-width: 44ch;
+  color: var(--cb-bone-dim);
+  font-size: var(--cb-text-sm);
 }
 
-.loss-pill {
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(251, 113, 133, 0.18);
-  color: var(--rose);
-  border: 1px solid rgba(251, 113, 133, 0.45);
-  font-weight: 700;
-  font-size: 12px;
-}
-
+/* Crypt map: the canvas frame and the door bar under it. */
 .crypt-board-wrap {
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  overflow: hidden;
-  background: #09070e;
+  display: flex;
+  flex-direction: column;
 }
 
-.crypt-svg {
-  width: 100%;
-  height: auto;
-  display: block;
+.player-torch {
+  fill: url(#torch-glow);
+  animation: torch-flicker 2.2s ease-in-out infinite;
+  transform-origin: center;
 }
 
-.room-title {
-  fill: #f5f3ff;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.room-tag {
-  fill: #a59ec2;
-  font-size: 9px;
-  font-family: ui-monospace, monospace;
-}
-
-.corridor-label {
-  fill: #6f668c;
-  font-size: 9.5px;
-  font-family: ui-monospace, monospace;
-}
-
-.corridor-label.open {
-  fill: #fcd34d;
-  font-weight: 700;
-}
-
-.corridor-label.hint {
-  fill: #38f2d2;
-  font-weight: 700;
+@keyframes torch-flicker {
+  0%, 100% { opacity: 0.9; transform: scale(1); }
+  30% { opacity: 0.7; transform: scale(0.96); }
+  60% { opacity: 1; transform: scale(1.03); }
 }
 
 .action-bar {
-  border-top: 1px solid var(--border);
-  background: var(--panel);
-  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.action-title {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
+  gap: var(--cb-space-2);
+  padding: var(--cb-space-3) var(--cb-space-4) var(--cb-space-4);
+  border-top: 1px solid var(--cb-line-strong);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cb-surface-1) 90%, transparent), var(--cb-stone-0));
 }
 
 .action-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--cb-space-2);
 }
 
 .oracle-status {
   margin: 0;
-  color: var(--cyan);
-  font-size: 13px;
+  color: var(--cb-ok);
+  font-size: var(--cb-text-sm);
   line-height: 1.5;
 }
 
 .door-btn {
-  min-height: 44px;
-  background: #231b35;
-  color: var(--gold);
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: ui-monospace, monospace;
+  min-height: var(--cb-hit);
+  color: var(--cb-accent);
+  border-color: var(--cb-accent-line);
+  background: color-mix(in srgb, var(--cb-accent) 8%, var(--cb-surface-2));
+}
+
+.door-btn:hover:not(:disabled) {
+  box-shadow: 0 0 18px -6px var(--cb-accent-glow);
 }
 
 .door-btn.hinted {
-  border-color: var(--cyan);
-  color: var(--cyan);
-  box-shadow: 0 0 0 2px rgba(56, 242, 210, 0.25);
+  color: var(--cb-ok);
+  border-color: var(--cb-ok);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cb-ok) 25%, transparent), 0 0 22px -6px var(--cb-ok);
 }
 
 .stuck-recovery {
   display: grid;
   justify-items: start;
-  gap: 8px;
+  gap: var(--cb-space-2);
 }
 
 .stuck-msg {
-  color: var(--rose);
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--cb-danger-text);
+  font-size: var(--cb-text-sm);
+  font-weight: 700;
 }
 
-.oracle-card {
-  border-radius: 10px;
-  padding: 12px;
-  border: 1px solid var(--border);
+.escaped-msg {
+  color: var(--cb-ok);
+  font-family: var(--cb-font-display);
+  font-size: var(--cb-text-md);
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
-.oracle-card.solvable {
-  background: rgba(56, 242, 210, 0.08);
-  border-color: rgba(56, 242, 210, 0.35);
-}
-
-.oracle-card.softlocked {
-  background: rgba(251, 113, 133, 0.12);
-  border-color: rgba(251, 113, 133, 0.45);
-}
-
+/* Oracle */
 .oracle-head {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 11px;
-  color: var(--muted);
+  font-size: var(--cb-text-2xs);
+  color: var(--cb-bone-faint);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .oracle-head strong {
-  font-size: 13px;
-  color: var(--text);
+  font-family: var(--cb-font-display);
+  font-size: var(--cb-text-lg);
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--cb-bone);
 }
 
+.cb-callout--ok .oracle-head strong { color: var(--cb-ok); }
+.cb-callout--danger .oracle-head strong { color: var(--cb-danger-text); }
+
 .oracle-copy {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 8px 0 0;
+  margin: var(--cb-space-2) 0 0;
+  color: var(--cb-bone-dim);
+  font-size: var(--cb-text-sm);
   line-height: 1.5;
 }
 
 .oracle-copy code {
   display: block;
   margin-top: 6px;
-  padding: 6px;
-  border-radius: 6px;
-  background: #0b0912;
-  color: var(--cyan);
-  font-size: 11px;
-}
-
-.btn-fix,
-.btn-oracle,
-.btn-ghost {
-  border-radius: 8px;
-  padding: 7px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid transparent;
+  padding: 6px 8px;
+  border-radius: var(--cb-radius-sm);
+  background: var(--cb-stone-0);
+  color: var(--cb-ok);
+  font-size: var(--cb-text-xs);
+  overflow-wrap: anywhere;
 }
 
 .btn-fix {
-  margin-top: 10px;
-  width: 100%;
-  background: var(--gold);
-  color: #1c1304;
-}
-
-.btn-oracle {
-  background: rgba(56, 242, 210, 0.15);
-  color: var(--cyan);
-  border-color: rgba(56, 242, 210, 0.4);
-}
-
-.btn-ghost {
-  background: transparent;
-  color: var(--muted);
-  border-color: var(--border);
-}
-
-.trap-box {
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  margin-top: var(--cb-space-3);
+  min-height: var(--cb-hit);
 }
 
 .trap-item {
-  font-size: 11px;
-  font-family: ui-monospace, monospace;
-  color: #fda4af;
+  font-family: var(--cb-font-mono);
+  font-size: var(--cb-text-2xs);
+  color: var(--cb-danger-text);
+  overflow-wrap: anywhere;
 }
 
+/* Level studio */
 .studio-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.studio-card {
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  gap: var(--cb-space-2);
 }
 
 .studio-tr-title {
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.studio-input {
-  width: 100%;
-  background: #0c0913;
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 6px;
-  padding: 5px 7px;
-  font-family: ui-monospace, monospace;
-  font-size: 11px;
-}
-
-.studio-input.invalid {
-  border-color: var(--rose);
-}
-
-
-.run-save-status {
-  margin: 6px 0 9px;
-  font-size: 0.78rem;
-  color: #c1b7df;
+  font-size: var(--cb-text-xs);
+  font-weight: 700;
 }
 
 .section-target {
@@ -461,39 +220,35 @@ body {
   scroll-margin-block: 12px;
 }
 
-.section-target:focus {
-  outline: 2px solid var(--cyan);
-  outline-offset: 3px;
-}
-
 .section-jump {
-  min-height: 44px;
+  min-height: var(--cb-hit);
+  justify-content: flex-start;
   text-align: left;
 }
 
 .studio-navigation-help {
   margin: 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
-.studio-field-label {
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.win-pill.practice-win {
-  background: rgba(251, 191, 36, 0.12);
-  color: var(--gold);
-  border-color: rgba(251, 191, 36, 0.45);
+  color: var(--cb-bone-faint);
+  font-size: var(--cb-text-xs);
 }
 
 .practice-recovery {
-  margin: 0 0 9px;
+  margin: 0 0 var(--cb-space-2);
 }
 
 .practice-recovery p {
   margin: 5px 0 0;
-  color: var(--muted);
-  font-size: 0.8rem;
+  color: var(--cb-bone-faint);
+  font-size: var(--cb-text-xs);
+}
+
+@media (max-width: 640px) {
+  .cb-toolbar > .cb-btn {
+    flex: 1 1 auto;
+    min-height: var(--cb-hit);
+  }
+  .door-btn {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
 }

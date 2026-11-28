@@ -38,15 +38,18 @@ export const CryptBoard: React.FC<CryptBoardProps> = ({
   const enabledIds = new Set(availableTransitions.map((t) => t.id));
 
   return (
-    <div className="crypt-board-wrap">
+    <div className="cb-canvas crypt-board-wrap">
       <svg viewBox="0 0 660 360" className="crypt-svg">
         <defs>
           <radialGradient id="torch-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(251, 191, 36, 0.35)" />
-            <stop offset="100%" stopColor="rgba(251, 191, 36, 0)" />
+            <stop offset="0%" stopColor="var(--cb-accent)" stopOpacity="0.4" />
+            <stop offset="100%" stopColor="var(--cb-accent)" stopOpacity="0" />
           </radialGradient>
+          <pattern id="crypt-flagstones" width="44" height="30" patternUnits="userSpaceOnUse">
+            <path d="M0 0H44M0 15H44M22 0V15M0 15V30M44 15V30" fill="none" className="cb-map-grid" strokeWidth="1" />
+          </pattern>
         </defs>
-        <rect width="660" height="360" fill="#09070e" />
+        <rect width="660" height="360" fill="url(#crypt-flagstones)" />
 
         {spec.transitions.map((tr) => {
           const from = nodeMap.get(tr.from);
@@ -68,16 +71,13 @@ export const CryptBoard: React.FC<CryptBoardProps> = ({
             <g key={tr.id}>
               <path
                 d={pathD}
-                fill="none"
-                stroke={isHint ? '#38f2d2' : isEnabled ? '#f59e0b' : '#2e293d'}
-                strokeWidth={isHint ? 3.5 : isEnabled ? 2.4 : 1.5}
-                strokeDasharray={isHint ? '7 4' : isEnabled ? undefined : '4 4'}
+                className={`cb-edge cb-edge--${isHint ? 'path' : isEnabled ? 'open' : 'sealed'}`}
               />
               <text
                 x={midX}
                 y={midY - 6}
                 textAnchor="middle"
-                className={`corridor-label ${isHint ? 'hint' : isEnabled ? 'open' : ''}`}
+                className={`cb-edge-label${isHint ? ' cb-edge-label--path' : isEnabled ? ' cb-edge-label--open' : ''}`}
               >
                 {tr.event}
               </text>
@@ -92,33 +92,22 @@ export const CryptBoard: React.FC<CryptBoardProps> = ({
           const isUnreachable = unreachableNodeIds.includes(node.id);
 
           return (
-            <g key={node.id} transform={`translate(${node.x}, ${node.y})`}>
-              {isPlayerHere && <circle r={44} fill="url(#torch-glow)" />}
+            <g key={node.id} transform={`translate(${node.x}, ${node.y})`} className={['cb-node',
+              isGoal && 'cb-node--goal', isHazard && 'cb-node--hazard', isUnreachable && 'cb-node--sealed',
+              isPlayerHere && 'cb-node--current'].filter(Boolean).join(' ')}>
+              {isPlayerHere && <circle r={56} className="player-torch" />}
               <rect
                 x={-56}
                 y={-26}
                 width={112}
                 height={52}
                 rx={12}
-                fill={
-                  isGoal ? '#122923' : isHazard ? '#2c1219' : isPlayerHere ? '#231b35' : '#151220'
-                }
-                stroke={
-                  isPlayerHere
-                    ? '#fbbf24'
-                    : isGoal
-                      ? '#38f2d2'
-                      : isHazard
-                        ? '#fb7185'
-                        : '#3e3556'
-                }
-                strokeWidth={isPlayerHere ? 2.6 : 1.5}
-                strokeDasharray={isUnreachable ? '4 3' : undefined}
+                className="cb-node-body"
               />
-              <text y={-2} textAnchor="middle" className="room-title">
+              <text y={-2} textAnchor="middle" className="cb-node-title">
                 {node.label}
               </text>
-              <text y={14} textAnchor="middle" className="room-tag">
+              <text y={14} textAnchor="middle" className="cb-node-tag">
                 {isPlayerHere
                   ? 'PLAYER HERE'
                   : isGoal
@@ -135,13 +124,13 @@ export const CryptBoard: React.FC<CryptBoardProps> = ({
       </svg>
 
       <div className="action-bar">
-        <h3 id="door-actions" ref={actionHeadingRef} tabIndex={-1} className="action-title section-target">
+        <h3 id="door-actions" ref={actionHeadingRef} tabIndex={-1} className="cb-label action-title section-target">
           Available Doors &amp; Actions
         </h3>
         <p className="oracle-status" id="oracle-status" role="status" hidden={!hintMessage}>{hintMessage}</p>
         {onReturnToBuiltIn && (
           <div className="practice-recovery">
-            <button className="btn-ghost section-jump" type="button" onClick={onReturnToBuiltIn}
+            <button className="cb-btn cb-btn--ghost section-jump" type="button" onClick={onReturnToBuiltIn}
               aria-describedby="built-in-return-help">
               Return to Built-in Run
             </button>
@@ -155,14 +144,14 @@ export const CryptBoard: React.FC<CryptBoardProps> = ({
             <span className="stuck-msg">Unfinished rules. Finish editing before taking another door.</span>
           ) : availableTransitions.length === 0 ? (
             nodeMap.get(snapshot.nodeId)?.kind === 'goal' ? (
-              <span className="stuck-msg">
+              <span className="escaped-msg">
                 {practiceEscape ? 'Practice ended at the exit. No clear was saved.' : 'You escaped the Crypt!'}
               </span>
             ) : (
               <div className="stuck-recovery">
                 <span className="stuck-msg" id="stuck-result">SOFTLOCKED — No unlocked doors remain from here.</span>
                 {onUndoStuck && (
-                  <button type="button" ref={stuckUndoRef} className="btn-ghost section-jump"
+                  <button type="button" ref={stuckUndoRef} className="cb-btn cb-btn--ghost section-jump"
                     aria-describedby="stuck-result" onClick={onUndoStuck}>Undo Last Move</button>
                 )}
               </div>
@@ -171,7 +160,7 @@ export const CryptBoard: React.FC<CryptBoardProps> = ({
             availableTransitions.map((tr) => (
               <button
                 key={tr.id}
-                className={`door-btn ${tr.id === hintTransitionId ? 'hinted' : ''}`}
+                className={`cb-btn cb-btn--mono door-btn ${tr.id === hintTransitionId ? 'hinted' : ''}`}
                 ref={tr.id === hintTransitionId ? hintedActionRef : undefined}
                 aria-describedby={tr.id === hintTransitionId ? 'oracle-status' : undefined}
                 onClick={() => onStep(tr.id)}

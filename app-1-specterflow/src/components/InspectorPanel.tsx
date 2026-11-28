@@ -43,16 +43,16 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const prevFrame = activeStep > 0 ? frames[activeStep - 1] : null;
 
   return (
-    <aside className="inspector-panel">
-      <div className="panel-tabs">
+    <aside className="cb-rail cb-rail--end">
+      <div className="cb-tabs">
         <button
-          className={`tab-btn ${tab === 'poltergeists' ? 'active' : ''}`}
+          className={`cb-tab ${tab === 'poltergeists' ? 'active' : ''}`}
           onClick={() => setTab('poltergeists')}
         >
           {coverage === 'invalid' ? 'Results (Unverified)' : `Poltergeists (${findings})`}
         </button>
         <button
-          className={`tab-btn ${tab === 'rules' ? 'active' : ''}`}
+          className={`cb-tab ${tab === 'rules' ? 'active' : ''}`}
           onClick={() => setTab('rules')}
         >
           Guards &amp; Invariants
@@ -68,17 +68,17 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             <p className="fix-desc">Only the states within this search budget were checked. A missing trace is not proof of safety or unreachability.</p>
           )}
           {findings > 0 && preset?.suggestedFix && (
-            <div className="fix-banner">
-              <div className="fix-title">Exorcism Patch Available</div>
+            <div className="cb-callout cb-callout--danger">
+              <div className="cb-callout-title">Exorcism Patch Available</div>
               <p className="fix-desc">{preset.suggestedFix.description}</p>
-              <button className="btn-primary" onClick={onApplySuggestedFix}>
+              <button className="cb-btn cb-btn--primary" onClick={onApplySuggestedFix}>
                 Apply Fix: {preset.suggestedFix.label}
               </button>
             </div>
           )}
 
           {report.isSound && (
-            <div className="purified-banner">
+            <div className="cb-callout cb-callout--ok">
               <strong>Purified Model</strong>
               <p>
                 BFS verified {report.exploredStates} reachable states and{' '}
@@ -92,12 +92,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             <button
               type="button"
               key={`viol-${i}`}
-              className={`trace-card hazard ${activeTrace === trace ? 'selected' : ''}`}
+              className={`cb-item trace-card hazard ${activeTrace === trace ? 'active' : ''}`}
               aria-pressed={activeTrace === trace}
               onClick={() => onSelectTrace(trace)}
             >
               <span className="trace-header">
-                <span className="pill-crimson">Invariant Violated</span>
+                <span className="cb-pill cb-pill--danger">Invariant Violated</span>
                 <span>{trace.frames.length} steps</span>
               </span>
               <span className="trace-name">{trace.violatedInvariantName}</span>
@@ -111,12 +111,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             <button
               type="button"
               key={`dead-${i}`}
-              className={`trace-card hazard ${activeTrace === trace ? 'selected' : ''}`}
+              className={`cb-item trace-card hazard ${activeTrace === trace ? 'active' : ''}`}
               aria-pressed={activeTrace === trace}
               onClick={() => onSelectTrace(trace)}
             >
               <span className="trace-header">
-                <span className="pill-amber">Deadlock / Trap</span>
+                <span className="cb-pill cb-pill--warn">Deadlock / Trap</span>
                 <span>{trace.frames.length} steps</span>
               </span>
               <span className="trace-name">
@@ -136,14 +136,14 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           {report.shortestGoalTrace && (
             <button
               type="button"
-              className={`trace-card ok ${
-                activeTrace === report.shortestGoalTrace ? 'selected' : ''
+              className={`cb-item trace-card ok ${
+                activeTrace === report.shortestGoalTrace ? 'active' : ''
               }`}
               aria-pressed={activeTrace === report.shortestGoalTrace}
               onClick={() => onSelectTrace(report.shortestGoalTrace)}
             >
               <span className="trace-header">
-                <span className="pill-cyan">{coverage === 'complete' ? 'Shortest Goal Path' : 'Goal Path Found'}</span>
+                <span className="cb-pill cb-pill--ok">{coverage === 'complete' ? 'Shortest Goal Path' : 'Goal Path Found'}</span>
                 <span>{report.shortestGoalTrace.frames.length} steps</span>
               </span>
               <span className="trace-path">
@@ -153,8 +153,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           )}
 
           {currentFrame && (
-            <div className="var-diff-box">
-              <div className="section-label">
+            <div className="cb-card">
+              <div className="cb-label">
                 Snapshot Vars (Step {currentFrame.step}: {currentFrame.nodeId})
               </div>
               <div className="var-list">
@@ -174,56 +174,56 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             </div>
           )}
 
-          <button className="btn-secondary full-width" onClick={onOpenExport}>
+          <button className="cb-btn cb-btn--block" onClick={onOpenExport}>
             Export PBT Suite &amp; Kiro Spec
           </button>
         </div>
       ) : (
         <div className="panel-body">
-          <div className="section-label">Safety Invariants</div>
+          <div className="cb-label">Safety Invariants</div>
           {spec.invariants.map((inv) => {
             const valid = validateExpr(inv.expr);
             return (
-              <div key={inv.id} className="rule-editor-card">
+              <div key={inv.id} className="cb-card">
                 <div className="rule-title">{inv.name}</div>
                 <input
-                  className={`code-input ${valid.ok ? '' : 'invalid'}`}
+                  className={`cb-input ${valid.ok ? '' : 'invalid'}`}
                   value={inv.expr}
                   onChange={(e) => onUpdateInvariant(inv.id, e.target.value)}
                 />
-                {!valid.ok && <div className="input-err">{valid.error}</div>}
+                {!valid.ok && <div className="cb-error">{valid.error}</div>}
               </div>
             );
           })}
 
-          <div className="section-label">Transitions (Live Guard &amp; Effect Editor)</div>
+          <div className="cb-label">Transitions (Live Guard &amp; Effect Editor)</div>
           {spec.transitions.map((tr) => {
             const gCheck = validateExpr(tr.guard ?? '');
             const eCheck = validateEffects(tr.effects ?? '');
             return (
-              <div key={tr.id} className="rule-editor-card">
+              <div key={tr.id} className="cb-card">
                 <div className="rule-title">
                   {tr.event}{' '}
                   <span className="muted">
                     ({tr.from} -&gt; {tr.to})
                   </span>
                 </div>
-                <label className="field-label">Guard</label>
+                <label className="cb-field-label">Guard</label>
                 <input
-                  className={`code-input ${gCheck.ok ? '' : 'invalid'}`}
+                  className={`cb-input ${gCheck.ok ? '' : 'invalid'}`}
                   placeholder="true (always enabled)"
                   value={tr.guard ?? ''}
                   onChange={(e) => onUpdateTransition(tr.id, { guard: e.target.value })}
                 />
-                {!gCheck.ok && <div className="input-err">{gCheck.error}</div>}
-                <label className="field-label">Effects</label>
+                {!gCheck.ok && <div className="cb-error">{gCheck.error}</div>}
+                <label className="cb-field-label">Effects</label>
                 <input
-                  className={`code-input ${eCheck.ok ? '' : 'invalid'}`}
+                  className={`cb-input ${eCheck.ok ? '' : 'invalid'}`}
                   placeholder="e.g. charges += 1"
                   value={tr.effects ?? ''}
                   onChange={(e) => onUpdateTransition(tr.id, { effects: e.target.value })}
                 />
-                {!eCheck.ok && <div className="input-err">{eCheck.error}</div>}
+                {!eCheck.ok && <div className="cb-error">{eCheck.error}</div>}
               </div>
             );
           })}

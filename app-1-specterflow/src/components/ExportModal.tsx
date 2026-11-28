@@ -92,28 +92,28 @@ export const ExportModal: React.FC<ExportModalProps> = ({ spec, initialFormat = 
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+      <div className="cb-modal modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3>Export Artifacts — {spec.name}</h3>
-          <button className="btn-ghost" onClick={onClose}>
+          <button className="cb-btn cb-btn--ghost" onClick={onClose}>
             Close
           </button>
         </div>
-        <div className="modal-tabs">
+        <div className="cb-tabs">
           <button
-            className={`tab-btn ${format === 'pbt' ? 'active' : ''}`}
+            className={`cb-tab ${format === 'pbt' ? 'active' : ''}`}
             onClick={() => selectFormat('pbt')}
           >
             Vitest + fast-check PBT
           </button>
           <button
-            className={`tab-btn ${format === 'kiro' ? 'active' : ''}`}
+            className={`cb-tab ${format === 'kiro' ? 'active' : ''}`}
             onClick={() => selectFormat('kiro')}
           >
             EARS Spec Draft (for Kiro)
           </button>
           <button
-            className={`tab-btn ${format === 'json' ? 'active' : ''}`}
+            className={`cb-tab ${format === 'json' ? 'active' : ''}`}
             onClick={() => selectFormat('json')}
           >
             Machine JSON
@@ -130,7 +130,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ spec, initialFormat = 
                   {' '}{localReport.invariantViolations.length} invariant witnesses and {localReport.deadlockTraces.length} deadlock witnesses retained.</p>
               )}
               {witness && coverage !== 'invalid' && (
-                <button className="btn-secondary" type="button" onClick={() => onInspectCounterexample(witness)}>
+                <button className="cb-btn" type="button" onClick={() => onInspectCounterexample(witness)}>
                   Open counterexample at step 0
                 </button>
               )}
@@ -145,10 +145,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({ spec, initialFormat = 
         <pre className="export-pre">{content}</pre>
         <p role="status">{feedback}</p>
         <div className="modal-footer">
-          <button type="button" className="btn-secondary" onClick={handleCopy}>
+          <button type="button" className="cb-btn" onClick={handleCopy}>
             Copy Code
           </button>
-          <button type="button" className="btn-primary" onClick={handleDownload}>
+          <button type="button" className="cb-btn cb-btn--primary" onClick={handleDownload}>
             Download file
           </button>
         </div>

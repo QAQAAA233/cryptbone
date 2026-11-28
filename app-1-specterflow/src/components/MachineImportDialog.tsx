@@ -78,7 +78,7 @@ export function MachineImportDialog({ currentSpec, onClose, onConfirm }: {
   const alreadyOpen = candidate !== undefined && serializeSpec(candidate.spec) === serializeSpec(currentSpec);
 
   return (
-    <dialog ref={dialog} className="modal-card machine-import" aria-labelledby="machine-import-title"
+    <dialog ref={dialog} className="cb-modal modal-card machine-import" aria-labelledby="machine-import-title"
       onCancel={e => { e.preventDefault(); onClose(); }}>
       <div className="modal-header"><h3 id="machine-import-title">Open machine JSON</h3></div>
       <p>Choose a SpecterFlow export from a built-in scenario. Numerical and Boolean rule edits are supported. Files stay in this browser.</p>
@@ -114,8 +114,8 @@ export function MachineImportDialog({ currentSpec, onClose, onConfirm }: {
           : <p>Opening replaces the current editor and clears its current trace position. Export unsaved changes first. The saved replay position will not change.</p>}
       </div>}
       <div className="modal-footer">
-        <button className="btn-secondary" type="button" onClick={onClose}>Cancel</button>
-        <button className="btn-primary" type="button" disabled={!candidate || alreadyOpen}
+        <button className="cb-btn" type="button" onClick={onClose}>Cancel</button>
+        <button className="cb-btn cb-btn--primary" type="button" disabled={!candidate || alreadyOpen}
           onClick={() => candidate && !alreadyOpen && onConfirm(candidate)}>Open in editor</button>
       </div>
     </dialog>
