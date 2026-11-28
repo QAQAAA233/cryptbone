@@ -17,6 +17,7 @@ interface InspectorPanelProps {
   activeStep: number;
   onSelectTrace: (trace: CausalTrace | null) => void;
   onApplySuggestedFix: () => void;
+  suggestedFixButtonRef: React.Ref<HTMLButtonElement>;
   onUpdateTransition: (id: string, patch: { guard?: string; effects?: string }) => void;
   onUpdateInvariant: (id: string, expr: string) => void;
   onOpenExport: () => void;
@@ -30,6 +31,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   activeStep,
   onSelectTrace,
   onApplySuggestedFix,
+  suggestedFixButtonRef,
   onUpdateTransition,
   onUpdateInvariant,
   onOpenExport,
@@ -68,10 +70,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             <p className="fix-desc">Only the states within this search budget were checked. A missing trace is not proof of safety or unreachability.</p>
           )}
           {findings > 0 && preset?.suggestedFix && (
-            <div className="cb-callout cb-callout--danger">
+            <div className="cb-callout cb-callout--danger fix-banner">
               <div className="cb-callout-title">Exorcism Patch Available</div>
               <p className="fix-desc">{preset.suggestedFix.description}</p>
-              <button className="cb-btn cb-btn--primary" onClick={onApplySuggestedFix}>
+              <button className="cb-btn cb-btn--primary" ref={suggestedFixButtonRef} onClick={onApplySuggestedFix}>
                 Apply Fix: {preset.suggestedFix.label}
               </button>
             </div>

@@ -199,6 +199,11 @@ export function App() {
     setShowHint(false);
   };
 
+  const focusDoors = () => {
+    doorHeading.current?.focus({ preventScroll: true });
+    doorHeading.current?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  };
+
   const handleStep = (transitionId: string) => {
     if (!available.some(t => t.id === transitionId)) return;
     const { next } = stepMachine(spec, currentSnap, transitionId);
@@ -206,6 +211,8 @@ export function App() {
       pendingFocus.current = 'win';
     } else if (getAvailableTransitions(spec, next).length === 0) {
       pendingFocus.current = 'stuck';
+    } else {
+      pendingFocus.current = 'doors';
     }
     setHistory((prev) => [...prev, next]);
   };
@@ -331,7 +338,7 @@ export function App() {
       doors?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
     } else if (target === 'win') winResult.current?.focus();
     else if (target === 'stuck') (stuckUndo.current ?? doorHeading.current)?.focus();
-    else if (target === 'doors') doorHeading.current?.focus();
+    else if (target === 'doors') focusDoors();
     else stageHeading.current?.focus();
   }, [available.length, history, levelIdx, won]);
 
@@ -343,6 +350,11 @@ export function App() {
           <span className="cb-badge">CryptBone // App 2</span>
           <h1 className="cb-title">CryptCraft</h1>
           <span className="cb-tagline">Haunted Escape-Room &amp; Softlock-Proving Studio</span>
+        </div>
+        <div className="game-start">
+          <p id="crypt-start-instruction">Choose an unlocked door to escape.</p>
+          <button type="button" className="game-start-action" aria-describedby="crypt-start-instruction"
+            aria-controls="door-actions" onClick={focusDoors}>Go to the doors</button>
         </div>
         <div className="cb-toolbar">
           <button className="cb-btn cb-btn--soft" disabled={coverage === 'invalid'} onClick={() => setShowHint((h) => !h)}>

@@ -130,7 +130,7 @@ try:
       act(dlg.get_by_role('button',name='Cancel',exact=True))
       expect(trace).to_contain_text('Step 2 / 3')
       checks['wrongFileThenCorrectFileLeaveSpecterTraceAndSavedCheckpoint']=saved(sk)==bookmark
-      act(L('Back to CryptBone Portal'));p.wait_for_url(re.compile(r'/\?fresh-review=1$'));heading('CryptBone')
+      act(L('Back to CryptBone Portal'));p.wait_for_url(re.compile(r'/\?fresh-review=1#launch-specterflow$'));heading('CryptBone')
       fail_next_switch[0]=True
       launch=L(re.compile('^Launch CryptCraft'))
       act(launch)

@@ -308,3 +308,27 @@
     min-height: var(--cb-hit);
   }
 }
+
+.scrubber-bar h3 {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--cb-text-sm);
+  color: var(--cb-bone);
+}
+
+.scrubber-controls {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.scrubber-controls button,
+.scrubber-fix,
+.fix-banner button {
+  min-block-size: var(--cb-hit);
+}
+
+#specter-replay-heading,
+.status-badge,
+.fix-banner button {
+  scroll-margin-block: 8px;
+}

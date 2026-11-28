@@ -11,6 +11,14 @@
     mode.textContent = 'Clean review · saves stay in this tab';
     document.querySelector('.preview-build')?.after(mode);
   }
+  // When the built-in return link takes a reviewer back to a demo card,
+  // show that card and resume keyboard navigation at its launch control.
+  const returnAnchor = ['#launch-specterflow', '#launch-cryptcraft'].includes(location.hash)
+    ? document.getElementById(location.hash.slice(1)) : null;
+  if (returnAnchor) {
+    returnAnchor.focus({ preventScroll: true });
+    returnAnchor.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  }
   // Static published hosts may not set the local preview headers. Keep their
   // ordinary links unchanged; this guard is for the Node loopback launcher.
   if (location.hostname !== '127.0.0.1') return;

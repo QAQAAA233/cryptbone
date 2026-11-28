@@ -7,14 +7,14 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PORTAL_DIR = import.meta.dirname;
 const OUT_DIR = path.join(PORTAL_DIR, 'dist');
 
-function addPortalReturn(appIndex, version) {
+function addPortalReturn(appIndex, version, appKey) {
   const html = fs.readFileSync(appIndex, 'utf8');
   if (html.split('</head>').length !== 2 || html.split('<body>').length !== 2) {
     throw new Error('Expected one head and body in the app release entry: ' + appIndex);
   }
   fs.writeFileSync(appIndex, html
     .replace('</head>', '  <link rel="stylesheet" href="../portal-return.css" />\n  <meta name="cryptbone-preview-build" content="'+version+'" />\n  <script defer src="../portal-navigation.js"></script>\n  </head>')
-    .replace('<body>', '<body>\n    <nav class="cryptbone-portal-return" aria-label="CryptBone navigation"><a href="../" data-portal-target="portal">Back to CryptBone Portal</a> <span class="preview-build">Preview build '+version+'</span></nav>'));
+    .replace('<body>', '<body>\n    <nav class="cryptbone-portal-return" aria-label="CryptBone navigation"><a href="../#launch-'+appKey+'" data-portal-target="portal">Back to CryptBone Portal</a> <span class="preview-build">Preview build '+version+'</span></nav>'));
 }
 
 
@@ -54,7 +54,7 @@ for (const filename of listFiles(OUT_DIR).sort()) {
 const version = hash.digest('hex').slice(0, 16);
 const portalIndex = path.join(OUT_DIR, 'index.html');
 fs.writeFileSync(portalIndex, fs.readFileSync(portalIndex, 'utf8').replaceAll('__CRYPTBONE_PREVIEW_BUILD__', version));
-for (const subdir of ['specterflow', 'cryptcraft']) addPortalReturn(path.join(OUT_DIR, subdir, 'index.html'), version);
+for (const subdir of ['specterflow', 'cryptcraft']) addPortalReturn(path.join(OUT_DIR, subdir, 'index.html'), version, subdir);
 const assets = Object.fromEntries(listFiles(OUT_DIR).sort().map(filename => [
   filename, createHash('sha256').update(fs.readFileSync(path.join(OUT_DIR, filename))).digest('hex'),
 ]));

@@ -158,7 +158,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
             <g key={tr.id}>
               <path
                 d={pathD}
-                className={`cb-edge${edgeState ? ' cb-edge--' + edgeState : ''}`}
+                className={`cb-edge${edgeState ? ' cb-edge--' + edgeState + ' spectral-edge-active' : ''}`}
                 markerEnd={marker}
               />
               <text

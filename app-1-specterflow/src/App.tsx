@@ -29,6 +29,11 @@ const inCleanReview = () => new URLSearchParams(window.location.search).has('fre
 const replayStorage = () => inCleanReview() ? window.sessionStorage : window.localStorage;
 const replayScopeLabel = () => inCleanReview() ? 'this review tab' : 'this browser';
 
+function revealFocus(element: HTMLElement | null) {
+  element?.focus({ preventScroll: true });
+  element?.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+}
+
 export function App() {
   const [presetIdx, setPresetIdx] = useState(0);
   const [spec, setSpec] = useState<StateMachineSpec>(() =>
@@ -48,6 +53,9 @@ export function App() {
   const presetDialog = useRef<HTMLDialogElement>(null);
   const importButton = useRef<HTMLButtonElement>(null);
   const traceReadout = useRef<HTMLDivElement>(null);
+  const replayHeading = useRef<HTMLHeadingElement>(null);
+  const suggestedFixButton = useRef<HTMLButtonElement>(null);
+  const verificationStatus = useRef<HTMLDivElement>(null);
   const [maxDepth, setMaxDepth] = useState<number>(DEFAULT_VERIFICATION_DEPTH);
 
   // A write is based on the last bookmark actually read by this tab. Undefined means unreadable.
@@ -199,6 +207,7 @@ export function App() {
       ),
     }));
     setTraceSelection(null);
+    requestAnimationFrame(() => revealFocus(verificationStatus.current));
   };
 
   const handleMoveNode = (nodeId: string, x: number, y: number) => {
@@ -338,8 +347,19 @@ export function App() {
           <h1 className="cb-title">SpecterFlow</h1>
           <span className="cb-tagline">Protocol &amp; Workflow Poltergeist Exorcist</span>
         </div>
+        <div className="game-start">
+          <p id="specter-start-instruction">{findings > 0 && activePreset?.suggestedFix
+            ? 'Step through a failure, then fix its guard.'
+            : effectiveTrace ? 'Review the workflow one step at a time.' : 'Choose a scenario with a trace to replay.'}</p>
+          {effectiveTrace && (
+            <button type="button" className="game-start-action" aria-describedby="specter-start-instruction"
+              aria-controls="specter-replay-heading" onClick={() => revealFocus(replayHeading.current)}>
+              Go to replay controls
+            </button>
+          )}
+        </div>
         <div className="cb-toolbar telemetry-strip">
-          <div role="status" className={`cb-status ${coverage !== 'complete' ? 'cb-status--warn' : report.isSound ? 'cb-status--ok' : 'cb-status--danger'}`}>
+          <div role="status" ref={verificationStatus} tabIndex={-1} className={`cb-status status-badge ${coverage !== 'complete' ? 'cb-status--warn' : report.isSound ? 'cb-status--ok' : 'cb-status--danger'}`}>
             {coverage === 'invalid' ? 'VERIFICATION NOT RUN'
               : coverage === 'partial'
                 ? (findings ? `PARTIAL SEARCH — ${findings} Issue(s) Found` : 'SEARCH LIMIT REACHED — Not Verified')
@@ -450,10 +470,12 @@ export function App() {
             onMoveNode={handleMoveNode}
           />
 
-          <div className="cb-card scrubber-bar">
+          <section className="cb-card scrubber-bar" aria-labelledby="specter-replay-heading">
+            <h3 id="specter-replay-heading" ref={replayHeading} tabIndex={-1}>Counterexample Replay</h3>
             <div className="scrubber-controls">
               <button
                 className="cb-btn cb-btn--ghost"
+                aria-label="Jump to first step"
                 onClick={() => {
                   setPlaying(false);
                   setTraceStep(0);
@@ -503,7 +525,11 @@ export function App() {
                 <span>No active trace selected</span>
               )}
             </div>
-          </div>
+            {findings > 0 && activePreset?.suggestedFix && (
+              <button type="button" className="cb-btn cb-btn--ghost scrubber-fix"
+                onClick={() => revealFocus(suggestedFixButton.current)}>Locate suggested fix</button>
+            )}
+          </section>
           <section className="replay-bookmark" aria-label="Saved replay position">
             <div className="bookmark-actions">
               <button className="cb-btn" type="button" disabled={!effectiveTrace || !isBuiltIn || saved === null}
@@ -528,6 +554,7 @@ export function App() {
           activeStep={traceStep}
           onSelectTrace={handleChooseTrace}
           onApplySuggestedFix={handleApplySuggestedFix}
+          suggestedFixButtonRef={suggestedFixButton}
           onUpdateTransition={handleUpdateTransition}
           onUpdateInvariant={handleUpdateInvariant}
           onOpenExport={() => setExportMode('pbt')}
