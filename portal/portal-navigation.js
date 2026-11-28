@@ -11,6 +11,9 @@
     mode.textContent = 'Clean review · saves stay in this tab';
     document.querySelector('.preview-build')?.after(mode);
   }
+  // Enable validated launch controls only after the current route is known
+  // (must happen before returnAnchor.focus(), because inert elements cannot take focus).
+  for (const link of document.querySelectorAll('a[data-portal-target][inert]')) link.removeAttribute('inert');
   // When the built-in return link takes a reviewer back to a demo card,
   // show that card and resume keyboard navigation at its launch control.
   const returnAnchor = ['#launch-specterflow', '#launch-cryptcraft'].includes(location.hash)

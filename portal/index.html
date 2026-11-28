@@ -69,6 +69,7 @@
       .cta:hover { filter: brightness(1.06); }
       .cta[id] { scroll-margin-block: 16px; }
       .cta:focus-visible, .cta:target:focus { outline: 3px solid var(--cb-bone, #fff); outline-offset: 4px; }
+      .cta[inert] { visibility: hidden; pointer-events: none; }
       .guide { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 10px; }
       .guide li {
         counter-increment: step; position: relative;
@@ -147,7 +148,7 @@
               </div>
             </div>
             <p>Check that a retry does not count as a second charge.</p>
-            <a id="launch-specterflow" class="cta" href="./specterflow/" data-portal-target="specterflow">Launch SpecterFlow -&gt;</a>
+            <a id="launch-specterflow" class="cta" href="./specterflow/" data-portal-target="specterflow" inert>Launch SpecterFlow -&gt;</a>
             <ol class="guide" aria-label="SpecterFlow judge walkthrough">
               <li>Open <strong>Idempotent Checkout Retry</strong> and press <strong>Replay Trace</strong>.
                 At step 3, look for <code>charges: 1 → 2</code> under Snapshot Vars.</li>
@@ -172,7 +173,7 @@
               </div>
             </div>
             <p>Free the key that is trapped behind its own door.</p>
-            <a id="launch-cryptcraft" class="cta" href="./cryptcraft/" data-portal-target="cryptcraft">Launch CryptCraft -&gt;</a>
+            <a id="launch-cryptcraft" class="cta" href="./cryptcraft/" data-portal-target="cryptcraft" inert>Launch CryptCraft -&gt;</a>
             <ol class="guide" aria-label="CryptCraft judge walkthrough">
               <li>Choose <strong>IV. Cursed Mirror</strong>. The Live Softlock Oracle already shows
                 <strong>SOFTLOCK DETECTED</strong>.</li>
