@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CryptBone — Kiroween 2026 Skeleton Crew</title>
     <meta name="cryptbone-preview-build" content="__CRYPTBONE_PREVIEW_BUILD__" />
+    <link rel="preload" href="./skeleton-ui/fonts/cinzel-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./skeleton-ui/crew.css" />
     <script defer src="./portal-navigation.js"></script>
     <style>
@@ -38,7 +39,7 @@
       .review-entry p { margin: 0; color: var(--cb-bone-faint); font-size: var(--cb-text-sm); line-height: 1.5; }
       [data-portal-status] { margin: 4px 0 0; color: var(--cb-warn); font-size: var(--cb-text-sm); }
 
-      .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+      .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 22px; }
       .card {
         position: relative; overflow: hidden;
         display: flex; flex-direction: column; gap: 12px;
@@ -52,10 +53,10 @@
         transition: transform var(--cb-dur) var(--cb-ease), box-shadow var(--cb-dur);
       }
       .card:hover { transform: translateY(-3px); box-shadow: 0 30px 70px -30px #000, 0 0 50px -22px var(--cb-accent); }
-      .card-head { display: flex; align-items: center; gap: 14px; }
+      .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
       .card-head > div { min-width: 0; }
       .card-head .cb-sigil { width: 46px; height: 46px; }
-      .card h2 { margin: 0; font-family: var(--cb-font-display); font-size: 28px; letter-spacing: 0.05em; }
+      .card h2 { margin: 0; font-family: var(--cb-font-display); font-size: clamp(20px, 7vw, 28px); letter-spacing: 0.05em; }
       .card > p { margin: 0; color: var(--cb-bone-dim); font-size: var(--cb-text-md); line-height: 1.55; }
       .cta {
         display: flex; align-items: center; justify-content: center;
@@ -101,6 +102,14 @@
       .bone-branches [data-cb-theme] { border-color: var(--cb-accent-line); color: var(--cb-accent); }
       .bone-link { color: var(--cb-bone-faint); font-size: 22px; }
       .arch code { color: var(--cb-bone); }
+      .hero h1, .card, .arch { overflow-wrap: anywhere; }
+      .card .cb-badge { white-space: normal; }
+      @media (max-width: 30rem) {
+        .hero h1 { font-size: clamp(26px, 11vw, 40px); }
+      }
+      @media (max-width: 20rem) {
+        .wrap { padding-inline: 8px; }
+      }
       @media (max-width: 640px) {
         .wrap { padding-top: 36px; }
         .card { padding: 20px; }

@@ -15,6 +15,7 @@
 
 /* Inventory, pinned to the bottom of the rail like a game HUD. */
 .hud-card {
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--cb-accent) 42%, transparent);
   margin-top: auto;
   border-color: color-mix(in srgb, var(--cb-accent) 25%, transparent);
   background: linear-gradient(180deg, color-mix(in srgb, var(--cb-accent) 6%, var(--cb-surface-2)), var(--cb-surface-1));
@@ -112,6 +113,18 @@
   color: var(--cb-ok);
   font-size: var(--cb-text-sm);
   line-height: 1.5;
+}
+
+@media (min-width: 30rem) {
+  .door-btn::before {
+    content: '';
+    flex: none;
+    inline-size: 9px;
+    block-size: 12px;
+    border: 1px solid currentColor;
+    border-radius: 5px 5px 0 0;
+    background: radial-gradient(circle at 66% 62%, currentColor 1px, transparent 1.5px);
+  }
 }
 
 .door-btn {

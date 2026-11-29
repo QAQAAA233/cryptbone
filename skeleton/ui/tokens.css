@@ -7,6 +7,14 @@
  * built on the same skeleton look related but never identical. Named palettes live
  * in themes.css and are chosen with data-cb-theme on any element.
  */
+@font-face {
+  font-family: 'Cinzel';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/cinzel-latin-700-normal.woff2') format('woff2');
+}
+
 :root {
   color-scheme: dark;
 
@@ -18,7 +26,7 @@
   --cb-stone-3: #1f1b28;
   --cb-bone: #efe7d6;
   --cb-bone-dim: #b3aa9c;
-  --cb-bone-faint: #7d7569;
+  --cb-bone-faint: #958c7e;
   --cb-line: rgba(239, 231, 214, 0.1);
   --cb-line-strong: rgba(239, 231, 214, 0.2);
 

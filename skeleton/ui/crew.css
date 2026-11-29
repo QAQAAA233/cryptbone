@@ -209,7 +209,7 @@ code {
   letter-spacing: 0.06em;
   line-height: 1.1;
   color: var(--cb-bone);
-  text-shadow: 0 0 18px var(--cb-accent-glow);
+  text-shadow: 0 1px 0 #000, 0 0 18px var(--cb-accent-glow);
 }
 
 .cb-badge {
@@ -349,6 +349,15 @@ code {
 }
 
 /* A small bone rule after each label ties every rail section to the same skeleton. */
+.cb-label::before {
+  content: '';
+  flex: none;
+  inline-size: 7px;
+  block-size: 7px;
+  background: var(--cb-accent);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
 .cb-label::after {
   content: '';
   flex: 1;

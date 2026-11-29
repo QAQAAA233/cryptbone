@@ -18,7 +18,6 @@ CryptBone extracts that verification problem into one lean, pure TypeScript skel
 
 ```text
 .
-├── .kiro/                  # [PENDING] To be generated via Kiro spec->tasks->implement phase after login
 ├── skeleton/               # @cryptbone/core — lean reusable state-machine & model-checking kernel
 ├── app-1-specterflow/      # Application 1: Protocol & workflow poltergeist exorcist (React + Vite)
 ├── app-2-cryptcraft/       # Application 2: Playable haunted escape-room & softlock-proving studio (React + Vite)
@@ -87,4 +86,4 @@ Additional suites cover `ears-draft.test.ts`, `replay_checkpoint.test.ts`, `mach
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+The project source is MIT-licensed. See [LICENSE](./LICENSE). The bundled Cinzel font is distributed under the [SIL Open Font License 1.1](./skeleton/ui/fonts/OFL-Cinzel.txt).

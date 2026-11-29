@@ -21,21 +21,14 @@ Both applications live in separate top-level directories and share `@cryptbone/c
 
 Define a `StateMachineSpec` (nodes, guarded transitions, effects, and safety invariants), import `verifyMachine` and `stepMachine` from `@cryptbone/core` (`skeleton/src/`: 5 files, 798 LOC, zero runtime dependencies), and render the resulting graph, sandbox, or traces. SpecterFlow builds on `@cryptbone/core` in 9 source files (1,870 LOC), and CryptCraft builds on the exact same kernel in 8 source files (1,387 LOC).
 
-## How We Built It with Kiro
+## Kiro development
 
-> `[PENDING — TO BE POPULATED FROM REAL KIRO SESSION LOGS AFTER kiro-cli LOGIN & PHASE 2 EXECUTION]`
-> - **1. Spec-Driven Development (Kiro CLI)**: `[PENDING]`
-> - **2. Steering Docs (`.kiro/steering/`)**: `[PENDING]`
-> - **3. Custom Agents (`.kiro/agents/`)**: `[PENDING]`
-> - **4. Agent Hooks (`.kiro/hooks/`)**: `[PENDING]`
-> - **5. MCP (`mcp-server/` + `.kiro/settings/mcp.json`)**: `[PENDING]`
-> - **6. Property-Based Testing (PBT) in Kiro**: `[PENDING]`
-> - **7. Kiro Powers / Kiro Web / Kiro Crew**: `[PENDING]`
+The Kiro development record is pending an authenticated session.
 
 ## Engineering Foundation
 
 - **Zero-`eval` Expression DSL (`skeleton/src/expr.ts`)**: Pure recursive-descent tokenizer, parser, and evaluator for guards, invariants, and effects with immutable `VarMap` updates.
 - **Bounded BFS Model Checker & Coverage Honesty (`skeleton/src/engine.ts`)**: Canonical state hashing and bounded BFS exploration returning `deadlockTraces`, `invariantViolations`, `shortestGoalTrace`, and explicit search coverage (`complete`, `partial`, `invalid`) so truncated searches are never misreported as sound.
-- **Automated Testing (`Vitest` + `fast-check`)**: 10 test suites (51 passing tests), including `skeleton/tests/core.pbt.test.ts` verifying expression purity, counterexample replay equivalence, serialization round-trip soundness, and BFS shortest-goal optimality.
+- **Automated Testing (`Vitest` + `fast-check`)**: Regression suites include `skeleton/tests/core.pbt.test.ts` verifying expression purity, counterexample replay equivalence, serialization round-trip soundness, and BFS shortest-goal optimality.
 - **Browser Continuity Without State Fabrication (`replay_checkpoint.ts` & `run-checkpoint.ts`)**: Stores only canonical transition IDs for shipped specs and deterministically re-executes `verifyMachine` / `stepMachine` on reload, rejecting forged or stale cross-tab checkpoints.
 - **Stdio MCP Server (`mcp-server/src/index.ts`)**: JSON-RPC 2.0 server exposing `verify_machine`, `replay_trace`, `export_pbt_suite`, and `export_kiro_spec`, verified locally via `scripts/kiro-workspace-review.mjs --check`.
