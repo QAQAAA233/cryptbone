@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="360" viewBox="0 0 660 360" preserveAspectRatio="none">
+  <!-- CryptBone polish asset P15 (duet review 2026-11-29): CryptCraft board frame. Self-made. Same 660x360 box as the board's own SVG, drawn only in the
+       outer margin (corners, side pillars, keystone) so it never sits behind a chamber or a door label. -->
+  <g fill="#1d1628" stroke="#efe7d6" stroke-opacity=".1" stroke-width="1">
+    <!-- top-left spandrel -->
+    <path d="M0 0h86a86 86 0 0 0-86 86z"/>
+    <path d="M0 0h86M30 0v20M58 0v8M0 30h22M0 58h8" fill="none"/>
+    <!-- top-right spandrel -->
+    <path d="M660 0h-86a86 86 0 0 1 86 86z"/>
+    <path d="M630 0v20M602 0v8M660 30h-22M660 58h-8" fill="none"/>
+    <!-- side pillars, stone courses every 34 units -->
+    <path d="M0 86h12v274H0zM660 86h-12v274h12z"/>
+    <path d="M0 120h12M0 154h12M0 188h12M0 222h12M0 256h12M0 290h12M0 324h12M648 120h12M648 154h12M648 188h12M648 222h12M648 256h12M648 290h12M648 324h12" fill="none"/>
+  </g>
+  <!-- inner arch line that joins the two spandrels -->
+  <path d="M10 92a90 90 0 0 1 80-82M650 92a90 90 0 0 0-80-82" fill="none" stroke="#f7b548" stroke-opacity=".22" stroke-width="1.4"/>
+  <!-- keystone with a small skull, top centre, inside the 0-14 margin above the first chamber row -->
+  <g transform="translate(330 0)">
+    <path d="M-16 0h32l-6 16h-20z" fill="#1d1628" stroke="#f7b548" stroke-opacity=".3"/>
+    <circle cx="-3" cy="6" r="1.6" fill="#f7b548" fill-opacity=".45"/>
+    <circle cx="3" cy="6" r="1.6" fill="#f7b548" fill-opacity=".45"/>
+    <path d="M-2 11h4" stroke="#f7b548" stroke-opacity=".45"/>
+  </g>
+</svg>

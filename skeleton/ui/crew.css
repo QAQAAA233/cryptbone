@@ -127,9 +127,9 @@ code {
   flex-wrap: wrap;
   gap: var(--cb-space-3) var(--cb-space-4);
   padding: var(--cb-space-3) var(--cb-space-5);
-  background: color-mix(in srgb, var(--cb-stone-0) 94%, transparent);
+  background: linear-gradient(180deg, var(--cb-stone-0), color-mix(in srgb, var(--cb-surface-1) 55%, var(--cb-stone-0)));
   border-bottom: 1px solid var(--cb-line);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--cb-accent) 18%, transparent), 0 12px 30px -20px #000;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--cb-accent) 22%, transparent), 0 12px 30px -18px #000;
 }
 
 .game-start {
@@ -209,7 +209,7 @@ code {
   letter-spacing: 0.06em;
   line-height: 1.1;
   color: var(--cb-bone);
-  text-shadow: 0 1px 0 #000, 0 0 18px var(--cb-accent-glow);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.9), 0 0 18px var(--cb-accent-glow);
 }
 
 .cb-badge {
@@ -289,6 +289,8 @@ code {
   font-weight: 700;
   letter-spacing: 0.03em;
   line-height: 1.15;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.85), 0 0 22px color-mix(in srgb, var(--cb-accent) 22%, transparent);
+  overflow-wrap: anywhere;
 }
 
 .cb-stage-head p {
@@ -296,6 +298,7 @@ code {
   max-width: 68ch;
   color: var(--cb-bone-dim);
   font-size: var(--cb-text-md);
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 1100px) {
@@ -354,7 +357,7 @@ code {
   flex: none;
   inline-size: 7px;
   block-size: 7px;
-  background: var(--cb-accent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--cb-accent) 72%, white), var(--cb-accent));
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 
@@ -417,6 +420,8 @@ code {
   background: var(--cb-surface-2);
   border: 1px solid var(--cb-line);
   border-radius: var(--cb-radius-md);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cb-bone) 7%, transparent);
+  overflow-wrap: anywhere;
 }
 
 /* A callout is a card that carries a verdict: haunted (danger) or purified (ok). */
@@ -425,18 +430,20 @@ code {
   border-radius: var(--cb-radius-md);
   border: 1px solid var(--cb-line-strong);
   background: var(--cb-surface-2);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cb-bone) 8%, transparent);
+  overflow-wrap: anywhere;
 }
 
 .cb-callout--danger {
   border-color: var(--cb-danger-line);
   background: linear-gradient(160deg, var(--cb-danger-soft), transparent 80%), var(--cb-surface-1);
-  box-shadow: 0 0 28px -14px var(--cb-danger);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cb-danger) 28%, transparent), 0 0 28px -14px var(--cb-danger);
 }
 
 .cb-callout--ok {
   border-color: var(--cb-ok-line);
   background: linear-gradient(160deg, var(--cb-ok-soft), transparent 80%), var(--cb-surface-1);
-  box-shadow: 0 0 28px -14px var(--cb-ok);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cb-ok) 28%, transparent), 0 0 28px -14px var(--cb-ok);
 }
 
 .cb-callout-title {
@@ -466,7 +473,10 @@ code {
     radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.55) 100%),
     radial-gradient(80% 70% at 50% 0%, color-mix(in srgb, var(--cb-tint) 70%, transparent), transparent 70%),
     var(--cb-stone-0);
-  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.7), 0 18px 40px -24px #000;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--cb-bone) 10%, transparent),
+    inset 0 0 64px rgba(0, 0, 0, 0.72),
+    0 18px 40px -24px #000;
 }
 
 .cb-canvas > svg {

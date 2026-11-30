@@ -5,6 +5,10 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   base: './',
   plugins: [react()],
+  build: {
+    // Keep fonts and polish SVGs as same-origin static files rather than data URIs.
+    assetsInlineLimit: 0,
+  },
   resolve: {
     alias: [
       { find: /^@cryptbone\/core$/, replacement: path.resolve(__dirname, '../skeleton/src/index.ts') },

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" aria-hidden="true" focusable="false">
+  <!-- CryptBone polish asset P12 (duet review 2026-11-29): portal moon with five bats, one static file. Self-made.
+       Same drawing as hero-moon.svg + hero-bats.svg from the proposal, merged so only .hero::before is needed and nothing animates.
+       Bats are inlined paths (no use/href). Colours: moon face #f3ead6 to #a99c82 and halo #e9dcc0 (portal accent),
+       bat fill #0a090d (stone-0), rim #efe7d6 (bone) at .3 opacity. -->
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="45%" stop-color="#e9dcc0" stop-opacity=".18"/>
+      <stop offset="100%" stop-color="#e9dcc0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="face" cx="40%" cy="36%" r="70%">
+      <stop offset="0%" stop-color="#f3ead6"/>
+      <stop offset="70%" stop-color="#cfc2a6"/>
+      <stop offset="100%" stop-color="#a99c82"/>
+    </radialGradient>
+  </defs>
+  <circle cx="120" cy="120" r="118" fill="url(#halo)"/>
+  <circle cx="120" cy="120" r="62" fill="url(#face)"/>
+  <g fill="#8e826b" fill-opacity=".38">
+    <circle cx="98" cy="102" r="11"/>
+    <circle cx="140" cy="132" r="15"/>
+    <circle cx="112" cy="150" r="7"/>
+    <circle cx="146" cy="96" r="6"/>
+    <circle cx="86" cy="134" r="5"/>
+  </g>
+  <path d="M164 82a62 62 0 0 1-70 96 62 62 0 0 0 70-96z" fill="#050407" fill-opacity=".28"/>
+  <g fill="#0a090d" stroke="#efe7d6" stroke-opacity=".3" stroke-width=".7" stroke-linejoin="round">
+    <g transform="translate(104 112) scale(1.3)"><path d="M0 -6L2 -9L3 -5C7 -6 12 -9 15 -13C16 -8 20 -5 25 -5C22 -2 21 2 22 6C19 3 15 3 13 6C11 3 8 2 5 4C4 7 2 9 0 10Z"/><path d="M0 -6L2 -9L3 -5C7 -6 12 -9 15 -13C16 -8 20 -5 25 -5C22 -2 21 2 22 6C19 3 15 3 13 6C11 3 8 2 5 4C4 7 2 9 0 10Z" transform="scale(-1 1)"/></g>
+    <g transform="translate(150 146) scale(.85) rotate(-8)"><path d="M0 -6L2 -9L3 -5C7 -6 12 -9 15 -13C16 -8 20 -5 25 -5C22 -2 21 2 22 6C19 3 15 3 13 6C11 3 8 2 5 4C4 7 2 9 0 10Z"/><path d="M0 -6L2 -9L3 -5C7 -6 12 -9 15 -13C16 -8 20 -5 25 -5C22 -2 21 2 22 6C19 3 15 3 13 6C11 3 8 2 5 4C4 7 2 9 0 10Z" transform="scale(-1 1)"/></g>
+    <g transform="translate(56 64) scale(.7) rotate(10)"><path d="M0 -6L2 -9L3 -5C7 -6 12 -9 15 -13C16 -8 20 -5 25 -5C22 -2 21 2 22 6C19 3 15 3 13 6C11 3 8 2 5 4C4 7 2 9 0 10Z"/><path d="M0 -6L2 -9L3 -5C7 -6 12 -9 15 -13C16 -8 20 -5 25 -5C22 -2 21 2 22 6C19 3 15 3 13 6C11 3 8 2 5 4C4 7 2 9 0 10Z" transform="scale(-1 1)"/></g>
+    <g transform="translate(190 66) scale(.6) rotate(-14)"><path d="M0 -6L2 -9L3 -5C7 -6 12 -9 15 -13C16 -8 20 -5 25 -5C22 -2 21 2 22 6C19 3 15 3 13 6C11 3 8 2 5 4C4 7 2 9 0 10Z"/><path d="M0 -6L2 -9L3 -5C7 -6 12 -9 15 -13C16 -8 20 -5 25 -5C22 -2 21 2 22 6C19 3 15 3 13 6C11 3 8 2 5 4C4 7 2 9 0 10Z" transform="scale(-1 1)"/></g>
+    <g transform="translate(40 170) scale(.5) rotate(6)"><path d="M0 -6L2 -9L3 -5C7 -6 12 -9 15 -13C16 -8 20 -5 25 -5C22 -2 21 2 22 6C19 3 15 3 13 6C11 3 8 2 5 4C4 7 2 9 0 10Z"/><path d="M0 -6L2 -9L3 -5C7 -6 12 -9 15 -13C16 -8 20 -5 25 -5C22 -2 21 2 22 6C19 3 15 3 13 6C11 3 8 2 5 4C4 7 2 9 0 10Z" transform="scale(-1 1)"/></g>
+  </g>
+</svg>

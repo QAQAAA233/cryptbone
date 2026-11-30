@@ -15,10 +15,14 @@
 
 /* Inventory, pinned to the bottom of the rail like a game HUD. */
 .hud-card {
-  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--cb-accent) 42%, transparent);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--cb-accent) 48%, transparent),
+    0 12px 26px -18px #000;
   margin-top: auto;
-  border-color: color-mix(in srgb, var(--cb-accent) 25%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--cb-accent) 6%, var(--cb-surface-2)), var(--cb-surface-1));
+  border-color: color-mix(in srgb, var(--cb-accent) 28%, transparent);
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--cb-accent) 9%, transparent), transparent 65%),
+    linear-gradient(180deg, color-mix(in srgb, var(--cb-accent) 6%, var(--cb-surface-2)), var(--cb-surface-1));
 }
 
 .hud-row {
@@ -81,6 +85,16 @@
   flex-direction: column;
 }
 
+@media (min-width: 48rem) {
+  html[data-cb-theme='cryptcraft'] .crypt-board-wrap {
+    background:
+      url('@cryptbone/core/ui/polish/svg/crypt-arch-frame.svg') center top / 100% auto no-repeat,
+      radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.55) 100%),
+      radial-gradient(80% 70% at 50% 0%, color-mix(in srgb, var(--cb-tint) 70%, transparent), transparent 70%),
+      var(--cb-stone-0);
+  }
+}
+
 .player-torch {
   fill: url(#torch-glow);
   animation: torch-flicker 2.2s ease-in-out infinite;
@@ -131,7 +145,8 @@
   min-height: var(--cb-hit);
   color: var(--cb-accent);
   border-color: var(--cb-accent-line);
-  background: color-mix(in srgb, var(--cb-accent) 8%, var(--cb-surface-2));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cb-accent) 11%, var(--cb-surface-2)), color-mix(in srgb, var(--cb-accent) 6%, var(--cb-surface-1)));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cb-accent) 24%, transparent);
 }
 
 .door-btn:hover:not(:disabled) {

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 200" width="1600" height="200" preserveAspectRatio="xMidYMax meet">
+  <!-- CryptBone polish asset P03 (duet review 2026-11-29): graveyard skyline strip for the portal page only. Self-made; no third-party parts.
+       Edges fixed so the strip tiles without a step: far hills start and end at y=142, near ground at y=172. -->
+  <!-- Far layer: rolling hills, chapel with dome, cypress trees. A little lighter than the night, so it reads as moonlit stone. -->
+  <g fill="#15121d">
+    <path d="M0 200V142Q100 118 200 130T400 126T600 136T800 122T1000 134T1200 118T1400 132T1600 142V200z"/>
+    <path d="M1180 130V96h-12l42-30 42 30h-12v34z"/>
+    <path d="M1200 70a10 10 0 0 1 20 0z"/>
+    <path d="M1209 60V48M1204 53h10" stroke="#15121d" stroke-width="2.4"/>
+    <path d="M330 130c-9-28-8-60 6-90 14 30 15 62 6 90z"/>
+    <path d="M360 130c-7-22-6-46 5-70 11 24 12 48 5 70z"/>
+    <path d="M1486 128c-8-26-7-54 5-82 12 28 13 56 5 82z"/>
+  </g>
+  <!-- Near layer: ground, tombstones, crosses, crypt, bare tree, iron fence. -->
+  <g fill="#09080d">
+    <path d="M0 200V172Q200 162 400 170T800 168T1200 172T1600 172V200z"/>
+    <path d="M70 176v-40a22 22 0 0 1 44 0v40z"/>
+    <path d="M150 176v-24h-10v-10h10v-12h10v12h10v10h-10v24z"/>
+    <path d="M206 176v-30a16 16 0 0 1 32 0v30z"/>
+    <path d="M520 176v-48a28 28 0 0 1 56 0v48z"/>
+    <path d="M612 176v-30h-12v-11h12v-14h11v14h12v11h-12v30z"/>
+    <path d="M900 176v-34a18 18 0 0 1 36 0v34z"/>
+    <path d="M1320 176v-44a24 24 0 0 1 48 0v44z"/>
+    <path d="M1404 176v-24h-9v-9h9v-11h9v11h9v9h-9v24z"/>
+    <path d="M1520 176v-32a15 15 0 0 1 30 0v32z"/>
+    <path d="M700 176v-72h-12l64-42 64 42h-12v72z"/>
+    <path d="M1048 176c3-28 4-58 1-92h10c-3 34-2 64 1 92z"/>
+  </g>
+  <g fill="none" stroke="#09080d" stroke-linecap="round">
+    <path d="M1053 112c-12-10-22-24-28-42M1035 86c-10-4-18-2-26 4M1054 100c12-12 26-20 42-22M1084 80c4-8 4-16 0-24M1056 92c2-16 8-30 18-40" stroke-width="4"/>
+    <path d="M1025 70c-2-8-8-14-14-16M1096 78c8 0 14 4 18 10M1074 52c6-4 12-4 18-2" stroke-width="2.4"/>
+  </g>
+  <path fill="#15121d" d="M740 176v-30a12 12 0 0 1 24 0v30z"/>
+  <g stroke="#09080d" stroke-width="3" fill="none">
+    <path d="M252 150H482M252 166H482"/>
+    <path d="M262 174v-36M282 174v-36M302 174v-36M322 174v-36M342 174v-36M362 174v-36M382 174v-36M402 174v-36M422 174v-36M442 174v-36M462 174v-36"/>
+  </g>
+  <g fill="#09080d">
+    <path d="M257 139l5-10 5 10zM277 139l5-10 5 10zM297 139l5-10 5 10zM317 139l5-10 5 10zM337 139l5-10 5 10zM357 139l5-10 5 10zM377 139l5-10 5 10zM397 139l5-10 5 10zM417 139l5-10 5 10zM437 139l5-10 5 10zM457 139l5-10 5 10z"/>
+  </g>
+  <!-- moonlight rim on the near layer -->
+  <g fill="none" stroke="#efe7d6" stroke-opacity=".16" stroke-width="1.2">
+    <path d="M70 136a22 22 0 0 1 44 0M206 146a16 16 0 0 1 32 0M520 128a28 28 0 0 1 56 0M900 142a18 18 0 0 1 36 0M1320 132a24 24 0 0 1 48 0M1520 144a15 15 0 0 1 30 0M688 104l64-42 64 42"/>
+  </g>
+</svg>
