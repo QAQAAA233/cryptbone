@@ -302,4 +302,132 @@ export const CRYPT_LEVELS: CryptLevel[] = [
       invariants: [],
     },
   },
+  {
+    subtitle: 'Every door costs candle. Find the Bone Compass before the Wax Seal — the obvious order traps you in darkness.',
+    parMoves: 6,
+    spec: {
+      id: 'level-5-nave',
+      name: 'V. The Guttering Nave',
+      domain: 'game',
+      description:
+        'A ruined nave lit by a single candle with seven charges. Every door consumes one charge. The Bone Compass hides in the Undercroft; the Wax Seal waits in the Vestry. Players who collect the Seal first arrive at the Chancel without the Compass and cannot reach the Sanctuary.',
+      initialNodeId: 'narthex',
+      initialVars: { candle: 7, compass: false, seal: false },
+      nodes: [
+        { id: 'narthex',       label: 'Narthex',        kind: 'normal', x: 90,  y: 180 },
+        { id: 'transept',      label: 'North Transept', kind: 'normal', x: 230, y: 90  },
+        { id: 'crypt_passage', label: 'Crypt Passage',  kind: 'normal', x: 230, y: 270 },
+        { id: 'bell_tower',    label: 'Bell Tower',     kind: 'normal', x: 370, y: 90  },
+        { id: 'undercroft',    label: 'Undercroft',     kind: 'normal', x: 370, y: 270 },
+        { id: 'vestry',        label: 'Vestry',         kind: 'normal', x: 590, y: 90  },
+        { id: 'chancel',       label: 'Chancel',        kind: 'normal', x: 460, y: 180 },
+        { id: 'sanctuary',     label: 'Sanctuary',      kind: 'goal',   x: 590, y: 270 },
+      ],
+      transitions: [
+        // Narthex hub
+        {
+          id: 't_narthex_transept',
+          from: 'narthex',
+          to: 'transept',
+          event: 'CLIMB_NORTH',
+          guard: 'candle >= 2',
+          effects: 'candle -= 1',
+        },
+        {
+          id: 't_narthex_crypt',
+          from: 'narthex',
+          to: 'crypt_passage',
+          event: 'DESCEND_CRYPT',
+          guard: 'candle >= 2',
+          effects: 'candle -= 1',
+        },
+        // Transept — tempting wrong turn north; also leads to Vestry
+        {
+          id: 't_transept_narthex',
+          from: 'transept',
+          to: 'narthex',
+          event: 'RETURN_NARTHEX',
+          guard: 'candle >= 2',
+          effects: 'candle -= 1',
+        },
+        {
+          id: 't_transept_tower',
+          from: 'transept',
+          to: 'bell_tower',
+          event: 'ASCEND_TOWER',
+          guard: 'candle >= 2',
+          effects: 'candle -= 1',
+        },
+        {
+          id: 't_transept_vestry',
+          from: 'transept',
+          to: 'vestry',
+          event: 'ENTER_VESTRY',
+          guard: 'candle >= 2',
+          effects: 'candle -= 1; seal = true',
+        },
+        // Bell Tower — trap: costs 1 to enter, 1 to leave; arrive with candle=1 and you're stuck
+        {
+          id: 't_tower_transept',
+          from: 'bell_tower',
+          to: 'transept',
+          event: 'FLEE_TOWER',
+          guard: '',
+          effects: 'candle -= 1',
+        },
+        // Crypt Passage → Undercroft (one-way drop; picks up Compass)
+        {
+          id: 't_crypt_undercroft',
+          from: 'crypt_passage',
+          to: 'undercroft',
+          event: 'DROP_TO_UNDERCROFT',
+          guard: 'candle >= 2',
+          effects: 'candle -= 1; compass = true',
+        },
+        // Undercroft → Chancel (one-way crawl; trap if candle=1 when you arrive)
+        {
+          id: 't_undercroft_chancel',
+          from: 'undercroft',
+          to: 'chancel',
+          event: 'CRAWL_EAST',
+          guard: 'candle >= 2',
+          effects: 'candle -= 1',
+        },
+        // Vestry ↔ Chancel (Seal is also collected coming back from Chancel)
+        {
+          id: 't_vestry_chancel',
+          from: 'vestry',
+          to: 'chancel',
+          event: 'WALK_TO_CHANCEL',
+          guard: 'candle >= 2',
+          effects: 'candle -= 1',
+        },
+        {
+          id: 't_chancel_vestry',
+          from: 'chancel',
+          to: 'vestry',
+          event: 'BACK_TO_VESTRY',
+          guard: 'candle >= 2',
+          effects: 'candle -= 1; seal = true',
+        },
+        // Chancel → Sanctuary (needs both items and a live candle)
+        {
+          id: 't_chancel_sanctuary',
+          from: 'chancel',
+          to: 'sanctuary',
+          event: 'OPEN_SANCTUARY',
+          guard: 'compass && seal && candle >= 1',
+          effects: '',
+        },
+      ],
+      invariants: [
+        {
+          id: 'inv-candle',
+          name: 'Candle Must Burn',
+          description: 'The candle going out leaves the player lost in darkness',
+          expr: 'candle > 0',
+        },
+      ],
+    },
+  },
 ];
