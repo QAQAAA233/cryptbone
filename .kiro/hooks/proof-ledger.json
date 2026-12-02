@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "proof-ledger",
+      "trigger": "PostToolUse",
+      "matcher": "mcp_cryptbone_verify_machine",
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/proof-ledger.mjs"
+      },
+      "timeout": 15
+    }
+  ]
+}

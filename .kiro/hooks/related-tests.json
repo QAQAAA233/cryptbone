@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "related-tests",
+      "trigger": "PostFileSave",
+      "matcher": "(?:skeleton|app-1-wraithtrace|app-2-cryptcraft|mcp-server)[\\\\/].*\\.tsx?$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/related-tests.mjs"
+      },
+      "timeout": 240
+    }
+  ]
+}

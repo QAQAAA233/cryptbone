@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "kernel-guard",
+      "trigger": "PreToolUse",
+      "matcher": "^(?:fs_write|fs_append|str_replace)$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/kernel-guard.mjs"
+      },
+      "timeout": 10
+    }
+  ]
+}
