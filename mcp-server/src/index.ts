@@ -6,7 +6,11 @@ import {
   generateKiroSpecMarkdown,
   replayTrace,
   verifyMachine,
+  formatVerdict,
+  detectFormat,
 } from '../../skeleton/src/index.ts';
+import { buildMachineJsonFacts } from '../../app-1-wraithtrace/src/verdict-adapter.ts';
+import { buildPlayedRunFacts } from '../../app-2-cryptcraft/src/verdict-adapter.ts';
 
 interface JsonRpcRequest {
   jsonrpc: '2.0';
@@ -64,6 +68,17 @@ const TOOLS = [
       required: ['specJson'],
     },
   },
+  {
+    name: 'summarize_evidence',
+    description: 'Generate a verdict Markdown summary for a Machine JSON or Played Run artefact.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        evidenceJson: { type: 'string', description: 'Serialized Machine JSON or cryptcraft.played-run JSON' },
+      },
+      required: ['evidenceJson'],
+    },
+  },
 ];
 
 function send(msg: Record<string, unknown>) {
@@ -107,6 +122,48 @@ function handleToolCall(name: string, args: Record<string, unknown>) {
     return {
       content: [{ type: 'text', text: JSON.stringify(md, null, 2) }],
       isError: false,
+    };
+  }
+
+  if (name === 'summarize_evidence') {
+    const evidenceJson = String(args.evidenceJson ?? '');
+    if (evidenceJson.length > 5_242_880) {
+      return {
+        content: [{ type: 'text', text: 'Input rejected: evidence JSON is larger than 5 MB.' }],
+        isError: true,
+      };
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(evidenceJson);
+    } catch {
+      return {
+        content: [{ type: 'text', text: 'Input rejected: not valid JSON.' }],
+        isError: true,
+      };
+    }
+
+    const format = detectFormat(parsed);
+    let facts;
+    try {
+      if (format === 'played-run') {
+        facts = buildPlayedRunFacts(evidenceJson);
+      } else {
+        facts = buildMachineJsonFacts(evidenceJson);
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return {
+        content: [{ type: 'text', text: `Input rejected: ${message}` }],
+        isError: true,
+      };
+    }
+
+    const verdict = formatVerdict(facts);
+    return {
+      content: [{ type: 'text', text: verdict.markdown }],
+      isError: verdict.exitCode === 3,
     };
   }
 
