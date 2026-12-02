@@ -1,410 +1,225 @@
 import { deserializeSpec, getVerificationCoverage } from './engine.ts';
-import type { CausalTrace, VerdictFacts, VerdictResult, VerificationReport } from './types.ts';
+import type {
+  CausalTrace,
+  CheckedReport,
+  ShippedComparison,
+  SpecDiff,
+  StateMachineSpec,
+  VerdictFacts,
+  VerdictFormat,
+  VerdictResult,
+} from './types.ts';
 
+const oneLine = (s: string) => s.replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 200);
+
+/** Escape a label for Markdown prose. Line breaks collapse, so a name cannot start a heading of its own. */
 export function markdownEscape(s: string): string {
-  return s.replace(/[`*_\[\]\\]/g, (ch) => '\\' + ch);
+  return oneLine(s).replace(/[`*_[\]\\<>#~]/g, (ch) => '\\' + ch);
 }
 
-export function detectFormat(parsed: unknown): 'played-run' | 'machine-json' | 'unknown' {
-  if (
-    parsed &&
-    typeof parsed === 'object' &&
-    (parsed as Record<string, unknown>).format === 'cryptcraft.played-run' &&
-    (parsed as Record<string, unknown>).version === 1
-  ) {
+/** Events and expressions go in code spans, where a backslash would be printed. Widen the fence instead. */
+function code(s: string): string {
+  const text = oneLine(s);
+  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
+  const fence = '`'.repeat(longest + 1);
+  const pad = text.startsWith('`') || text.endsWith('`') ? ' ' : '';
+  return fence + pad + text + pad + fence;
+}
+
+export function detectFormat(parsed: unknown): VerdictFormat {
+  const record = parsed as { format?: unknown; version?: unknown } | null;
+  if (record && typeof record === 'object' && record.format === 'cryptcraft.played-run' && record.version === 1) {
     return 'played-run';
   }
   try {
-    // Try to deserialize as Machine JSON
-    const str = JSON.stringify(parsed);
-    deserializeSpec(str);
+    deserializeSpec(JSON.stringify(parsed));
     return 'machine-json';
   } catch {
     return 'unknown';
   }
 }
 
-function getWitnessEventSequence(trace: CausalTrace): string[] {
-  return trace.frames.filter((f) => f.lastEvent !== null).map((f) => f.lastEvent!);
+/** Guards, effects and rules that differ between a shipped scenario and an edited copy with the same graph. */
+export function diffSpecs(shipped: StateMachineSpec, edited: StateMachineSpec): SpecDiff {
+  const transitions = new Map(shipped.transitions.map((t) => [t.id, t]));
+  const invariants = new Map(shipped.invariants.map((r) => [r.id, r]));
+  return {
+    guardDiff: edited.transitions.flatMap((t) => {
+      const was = transitions.get(t.id);
+      const original = { guard: was?.guard ?? '', effects: was?.effects ?? '' };
+      const now = { guard: t.guard ?? '', effects: t.effects ?? '' };
+      const same = was && original.guard === now.guard && original.effects === now.effects;
+      return same ? [] : [{ event: t.event, original, edited: now }];
+    }),
+    ruleDiff: edited.invariants.flatMap((r) => {
+      const was = invariants.get(r.id);
+      return was?.expr === r.expr ? [] : [{ name: r.name, original: was?.expr ?? '', edited: r.expr }];
+    }),
+  };
 }
 
-function formatWitnessSequence(trace: CausalTrace): string {
-  const events = getWitnessEventSequence(trace);
-  if (events.length === 0) {
-    return '';
-  }
-  return events.map((e) => e).join(' → ');
+const eventsOf = (trace: CausalTrace) =>
+  trace.frames.flatMap((f) => (f.lastEvent === null ? [] : [code(f.lastEvent)])).join(' → ');
+
+function lastStepChanges(trace: CausalTrace): string {
+  const last = trace.frames.at(-1);
+  if (!last) return '';
+  const previous = trace.frames.at(-2) ?? trace.initial;
+  return Object.keys(last.vars)
+    .filter((key) => last.vars[key] !== previous.vars[key])
+    .map((key) => `${code(key)} ${previous.vars[key]} → ${last.vars[key]}`)
+    .join(', ');
 }
 
-function getLastStepVariableChange(trace: CausalTrace): string {
-  if (trace.frames.length === 0) {
-    return '';
-  }
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-  const lastFrame = trace.frames[trace.frames.length - 1]!;
-  const prevFrame = trace.frames.length > 1 ? trace.frames[trace.frames.length - 2]! : trace.initial;
+const searched = (report: CheckedReport) =>
+  `- ${plural(report.exploredStates, 'state')} explored, search ${report.truncated ? 'stopped early' : 'finished'}`;
 
-  const changes: string[] = [];
-  for (const [key, newVal] of Object.entries(lastFrame.vars)) {
-    const oldVal = prevFrame.vars[key];
-    if (oldVal !== newVal) {
-      changes.push(`${key} ${oldVal} → ${newVal}`);
-    }
-  }
-
-  if (changes.length === 0) {
-    return '';
-  }
-
-  return `Last step: ${changes.join(', ')}`;
-}
-
-function getHeadline(format: 'machine-json' | 'played-run' | 'unknown', exitCode: number): string {
-  if (exitCode === 3) {
-    return '';
-  }
-  if (format === 'machine-json') {
-    if (exitCode === 0) return '**VERIFIED**';
-    if (exitCode === 1) return '**COUNTEREXAMPLE FOUND**';
-    if (exitCode === 2) return '**SEARCH NOT FINISHED**';
-  }
-  if (format === 'played-run') {
-    if (exitCode === 0) return '**ESCAPE PROVEN**';
-    if (exitCode === 1) return '**SOFTLOCK**';
-    if (exitCode === 2) return '**SEARCH NOT FINISHED**';
-  }
-  return '';
-}
-
-function getVerdictSentence(report: VerificationReport & { maxDepth: number }): { sentence: string; witness: string } {
-  const coverage = getVerificationCoverage(report);
+/** The one sentence a machine result is allowed. The wording comes from .kiro/steering/verdict-honesty.md. */
+function machineSentence(report: CheckedReport): string {
   const depth = report.maxDepth;
-  const hasDeadlocks = report.deadlockTraces.length > 0;
-  const hasViolations = report.invariantViolations.length > 0;
-
-  let witness = '';
-
-  if (coverage === 'invalid') {
-    return { sentence: `Verification did not run: no states were explored.`, witness: '' };
+  const violated = report.invariantViolations.length > 0;
+  const stuck = report.deadlockTraces.length > 0;
+  if (report.truncated) {
+    const unchecked = 'states beyond the budget were not checked.';
+    if (violated && stuck) return `Counterexamples found at depth ≤ ${depth}; ${unchecked}`;
+    if (violated) return `Invariant violation found at depth ≤ ${depth}; ${unchecked}`;
+    if (stuck) return `Deadlock found at depth ≤ ${depth}; ${unchecked}`;
+    return `No counterexample found within depth ${depth}; ${unchecked}`;
   }
-
-  if (coverage === 'complete') {
-    if (report.isSound && !hasDeadlocks && !hasViolations) {
-      return { sentence: `No counterexample exists: complete search to depth ${depth} found no violations or deadlocks.`, witness: '' };
-    }
-    if (hasDeadlocks && !hasViolations) {
-      const witSeq = formatWitnessSequence(report.deadlockTraces[0]!);
-      witness = witSeq ? `- Witness: ${witSeq}` : '';
-      return { sentence: `Deadlock exists: complete search to depth ${depth} found a deadlock.`, witness };
-    }
-    if (hasViolations && !hasDeadlocks) {
-      const witSeq = formatWitnessSequence(report.invariantViolations[0]!);
-      witness = witSeq ? `- Witness: ${witSeq}` : '';
-      return { sentence: `Invariant violated: complete search to depth ${depth} found a violation.`, witness };
-    }
-    if (hasDeadlocks && hasViolations) {
-      const witSeq = formatWitnessSequence(report.deadlockTraces[0]!) || formatWitnessSequence(report.invariantViolations[0]!);
-      witness = witSeq ? `- Witness: ${witSeq}` : '';
-      return { sentence: `Counterexamples exist: complete search to depth ${depth} found violations and deadlocks.`, witness };
-    }
-  }
-
-  if (coverage === 'partial') {
-    if (!hasDeadlocks && !hasViolations) {
-      return { sentence: `No counterexample found within depth ${depth}; states beyond the budget were not checked.`, witness: '' };
-    }
-    if (hasDeadlocks && !hasViolations) {
-      const witSeq = formatWitnessSequence(report.deadlockTraces[0]!);
-      witness = witSeq ? `- Witness: ${witSeq}` : '';
-      return { sentence: `Deadlock found at depth ≤ ${depth}; states beyond the budget were not checked.`, witness };
-    }
-    if (hasViolations && !hasDeadlocks) {
-      const witSeq = formatWitnessSequence(report.invariantViolations[0]!);
-      witness = witSeq ? `- Witness: ${witSeq}` : '';
-      return { sentence: `Invariant violation found at depth ≤ ${depth}; states beyond the budget were not checked.`, witness };
-    }
-    if (hasDeadlocks && hasViolations) {
-      const witSeq = formatWitnessSequence(report.deadlockTraces[0]!) || formatWitnessSequence(report.invariantViolations[0]!);
-      witness = witSeq ? `- Witness: ${witSeq}` : '';
-      return { sentence: `Counterexamples found at depth ≤ ${depth}; states beyond the budget were not checked.`, witness };
-    }
-  }
-
-  return { sentence: '', witness: '' };
+  const search = `complete search to depth ${depth} found`;
+  if (violated && stuck) return `Counterexamples exist: ${search} violations and deadlocks.`;
+  if (violated) return `Invariant violated: ${search} a violation.`;
+  if (stuck) return `Deadlock exists: ${search} a deadlock.`;
+  return `No counterexample exists: ${search} no violations or deadlocks.`;
 }
 
-function formatBfsSectionForMachineJson(
-  report: VerificationReport & { maxDepth: number },
-  machineId: string,
-  label: string,
-  ruleName?: string
-): string {
-  let section = `### ${machineId} (${label})\n\n`;
-
-  const verdictData = getVerdictSentence(report);
-  section += verdictData.sentence;
-  if (verdictData.witness) {
-    section += '\n' + verdictData.witness;
+function machineSection(report: CheckedReport): string[] {
+  const violation = report.invariantViolations[0];
+  const deadlock = report.deadlockTraces[0];
+  const lines: string[] = [];
+  if (violation && violation.frames.length === 0) {
+    lines.push(`The starting state already breaks ${markdownEscape(violation.violatedInvariantName ?? 'a rule')}.`, '');
   }
-  section += '\n\n';
-
-  // Facts line
-  const finished = !report.truncated ? 'search finished' : 'search stopped early';
-  section += `- ${report.exploredStates} states explored, ${finished}\n`;
-
-  // Rule violation if applicable
-  if (ruleName && report.invariantViolations.length > 0) {
-    section += `- Broken rule: ${ruleName}\n`;
+  lines.push(machineSentence(report), '', searched(report));
+  if (violation) {
+    if (violation.violatedInvariantName) lines.push(`- Broken rule: ${markdownEscape(violation.violatedInvariantName)}`);
+    if (violation.frames.length > 0) lines.push(`- Witness: ${eventsOf(violation)}`);
+    const changes = lastStepChanges(violation);
+    if (changes) lines.push(`- Last step: ${changes}`);
   }
-
-  // Last step changes if there's a witness
-  if (report.invariantViolations.length > 0) {
-    const trace = report.invariantViolations[0]!;
-    const lastStepInfo = getLastStepVariableChange(trace);
-    if (lastStepInfo) {
-      section += `- ${lastStepInfo}\n`;
-    }
-  }
-
-  section += '\n';
-
-  return section;
+  if (deadlock) lines.push(`- Dead end: ${eventsOf(deadlock) || 'the starting state'}`);
+  return [...lines, ''];
 }
 
-function formatPlayedRunSection(facts: VerdictFacts): string {
-  if (!facts.playedRun) {
-    return '';
+const wasEdited = (shipped: ShippedComparison) => shipped.guardDiff.length + shipped.ruleDiff.length > 0;
+
+function changeSection(shipped: ShippedComparison, outcome: string | null): string[] {
+  if (!wasEdited(shipped)) return ['Same guards, effects and rules as the shipped scenario.', ''];
+  const change = (label: string, before: string, after: string, empty: string) =>
+    `- ${label}: ${before.trim() ? code(before) : empty} → ${after.trim() ? code(after) : empty}`;
+  const lines = ['### What changed', ''];
+  if (shipped.ruleDiff.length > 0) {
+    lines.push('The rule being checked was changed, so this result does not compare with the shipped scenario.', '');
+  } else if (outcome) {
+    lines.push(outcome, '');
   }
+  for (const rule of shipped.ruleDiff) {
+    lines.push(change(`Rule ${markdownEscape(rule.name)}`, rule.original, rule.edited, '(none)'));
+  }
+  for (const { event, original, edited } of shipped.guardDiff) {
+    if (original.guard !== edited.guard) {
+      lines.push(change(`${code(event)} guard`, original.guard, edited.guard, '(always open)'));
+    }
+    if (original.effects !== edited.effects) {
+      lines.push(change(`${code(event)} effects`, original.effects, edited.effects, '(none)'));
+    }
+  }
+  return [...lines, ''];
+}
 
-  const run = facts.playedRun;
-  let section = '';
+function checkItYourself(fileName: string | null, depth: number): string[] {
+  // People paste this into a shell, so a name with anything unusual in it becomes a placeholder.
+  const safe = fileName !== null && /^\w[\w.-]*$/.test(fileName) ? fileName : 'exported-file.json';
+  return ['## Check it yourself', '', '```', `node scripts/verdict.mjs ${safe} --depth ${depth}`, '```', ''];
+}
 
-  section += `Replay: ${run.stepCount} step${run.stepCount === 1 ? '' : 's'} to ${run.finalNodeLabel}.\n\n`;
+type MachineFacts = Extract<VerdictFacts, { format: 'machine-json'; report: CheckedReport }>;
+type PlayedFacts = Extract<VerdictFacts, { format: 'played-run'; report: CheckedReport }>;
 
-  // BFS outcome sentence based on format requirement 4.4-4.6
-  const report = run.bfsReport;
-  if (report.shortestGoalTrace !== null) {
-    const moves = report.shortestGoalTrace.frames.length;
-    section += `A route to the exit was found: ${moves} move${moves === 1 ? '' : 's'} to ${run.goalLabel} at depth ${report.maxDepth}.\n`;
-  } else if (!report.truncated) {
-    section += `No route to any exit exists: complete search to depth ${report.maxDepth} found no path to a goal node.\n`;
+function machineVerdict({ name, fileName, report, shipped }: MachineFacts): VerdictResult {
+  const failed = (r: CheckedReport) => r.invariantViolations.length + r.deadlockTraces.length > 0;
+  const exitCode = failed(report) ? 1 : report.truncated ? 2 : 0;
+  const headline = ['VERIFIED', 'COUNTEREXAMPLE FOUND', 'SEARCH NOT FINISHED'][exitCode];
+  const lines = [`**${headline}**`, '', markdownEscape(name), ''];
+  if (shipped && wasEdited(shipped)) {
+    const outcome = !failed(shipped.report) ? null : [
+      'The edit removed the failure found in the shipped scenario.',
+      'The machine still fails after this edit.',
+      'This search stopped early, so it cannot say whether the edit removed the shipped failure.',
+    ][exitCode];
+    lines.push('### This machine', '', ...machineSection(report));
+    lines.push('### Shipped scenario', '', ...machineSection(shipped.report));
+    lines.push(...changeSection(shipped, outcome));
   } else {
-    section += `No route to an exit was found within depth ${report.maxDepth}; states beyond the budget were not checked.\n`;
+    lines.push(...machineSection(report));
+    if (shipped) lines.push(...changeSection(shipped, null));
   }
-
-  section += '\n';
-
-  return section;
+  lines.push(...checkItYourself(fileName, report.maxDepth));
+  return { exitCode, format: 'machine-json', markdown: lines.join('\n') };
 }
 
-function formatWaysToLoseSectionForPlayedRun(
-  report: VerificationReport & { maxDepth: number }
-): string {
-  let section = '## Ways to lose\n\n';
-
-  const findings = [];
-
-  for (const trap of report.deadlockTraces) {
-    const witness = formatWitnessSequence(trap);
-    findings.push(`- Trap: ${witness}`);
+function escapeSentence(report: CheckedReport, goalLabel: string | null): string {
+  const depth = report.maxDepth;
+  const route = report.shortestGoalTrace;
+  if (route) {
+    const moves = plural(route.frames.length, 'move');
+    return `A route to the exit was found: ${moves} to ${markdownEscape(goalLabel ?? 'the exit')} at depth ${depth}.`;
   }
-
-  for (const violation of report.invariantViolations) {
-    const witness = formatWitnessSequence(violation);
-    if (violation.violatedInvariantName) {
-      findings.push(`- ${violation.violatedInvariantName}: ${witness}`);
-    } else {
-      findings.push(`- Invariant violation: ${witness}`);
-    }
-  }
-
-  if (findings.length === 0) {
-    section += 'No traps or invariant violations found.\n\n';
-  } else {
-    section += findings.join('\n') + '\n\n';
-  }
-
-  return section;
+  return report.truncated
+    ? `No route to an exit was found within depth ${depth}; states beyond the budget were not checked.`
+    : `No route to any exit exists: complete search to depth ${depth} found no path to a goal node.`;
 }
 
-function getCheckYourselfCommand(facts: VerdictFacts): string {
-  if (!facts.fileName) {
-    return '';
+function playedVerdict(facts: PlayedFacts): VerdictResult {
+  const { report, shipped, finalNode } = facts;
+  const route = report.shortestGoalTrace;
+  const exitCode = route ? 0 : report.truncated ? 2 : 1;
+  const headline = ['ESCAPE PROVEN', 'SOFTLOCK', 'SEARCH NOT FINISHED'][exitCode];
+  const place = markdownEscape(finalNode.label) + (finalNode.kind === 'normal' ? '' : ` (${finalNode.kind})`);
+  const played = facts.stepCount === 0
+    ? `No moves played yet. The run stands in ${place}.`
+    : `The recorded run replays: ${plural(facts.stepCount, 'move')}, ending in ${place}.`;
+  const lines = [`**${headline}**`, '', markdownEscape(facts.name), '', played, '',
+    escapeSentence(report, facts.goalLabel), '', searched(report)];
+  if (route && route.frames.length > 0) lines.push(`- Route: ${eventsOf(route)}`);
+  lines.push('');
+  if (shipped) {
+    const wasLocked = !shipped.report.shortestGoalTrace && !shipped.report.truncated;
+    lines.push(...changeSection(shipped, wasLocked && exitCode === 0
+      ? `The edit opened a way out. In the shipped room, a complete search to depth ${shipped.report.maxDepth} found none.`
+      : null));
   }
-  const maxDepth = facts.bfsPair?.exported.maxDepth ?? facts.playedRun?.bfsReport.maxDepth ?? 32;
-  return `\`\`\`\nnode scripts/verdict.mjs ${facts.fileName} --depth ${maxDepth}\n\`\`\``;
+  const losses = [
+    ...report.deadlockTraces.map((t) => `- Trap: ${eventsOf(t) || 'the starting room'}`),
+    ...report.invariantViolations.map((t) =>
+      `- Breaks ${markdownEscape(t.violatedInvariantName ?? 'a rule')}: ${eventsOf(t) || 'the starting room'}`),
+  ];
+  lines.push('## Ways to lose', '');
+  if (losses.length > 0) lines.push(...losses, '');
+  else lines.push(report.truncated ? 'None found before the search stopped.' : 'No traps or invariant violations found.', '');
+  lines.push(...checkItYourself(facts.fileName, report.maxDepth));
+  return { exitCode, format: 'played-run', markdown: lines.join('\n') };
 }
 
+/** Turn checked facts into the Markdown people paste and the exit code a pipeline acts on. */
 export function formatVerdict(facts: VerdictFacts): VerdictResult {
-  let markdown = '';
-  let exitCode: 0 | 1 | 2 | 3 = 0;
-
-  const format = facts.format;
-
-  if (facts.rejectionReason !== null) {
-    // Input rejected
-    exitCode = 3;
-    markdown = `Input rejected: ${facts.rejectionReason}`;
-    return { exitCode, markdown, format };
+  if ('rejection' in facts) {
+    return { exitCode: 3, format: facts.format, markdown: `Input rejected: ${markdownEscape(facts.rejection)}\n` };
   }
-
-  if (format === 'machine-json' && facts.bfsPair) {
-    const exported = facts.bfsPair.exported;
-    const hasShipped = !!facts.bfsPair.shipped;
-
-    // Determine exit code
-    if (exported.exploredStates === 0) {
-      exitCode = 3;
-      markdown = 'Input rejected: rules are invalid or could not be parsed.';
-      return { exitCode, markdown, format };
-    }
-
-    if (exported.invariantViolations.length > 0 || exported.deadlockTraces.length > 0) {
-      exitCode = 1;
-    } else if (exported.truncated) {
-      exitCode = 2;
-    } else {
-      exitCode = 0;
-    }
-
-    // Build headline
-    const headline = getHeadline(format, exitCode);
-    if (headline) {
-      markdown += headline + '\n\n';
-    }
-
-    // Spec name
-    if (facts.specName) {
-      markdown += facts.specName + '\n\n';
-    }
-
-    // Check for initial-state violation in exported
-    if (exported.exploredStates === 1 && exported.invariantViolations.length > 0) {
-      const trace = exported.invariantViolations[0]!;
-      const ruleName = trace.violatedInvariantName || 'rule';
-      markdown += `### Initial state\n\nThe starting state already breaks ${ruleName}.\n\n`;
-      exitCode = 1 as const;
-    }
-
-    // Add "This machine" section
-    markdown += '### This machine\n\n';
-    markdown += formatBfsSectionForMachineJson(exported, facts.specName || 'this machine', 'This machine');
-
-    // Add shipped section if present
-    if (hasShipped && facts.bfsPair.shipped) {
-      const shipped = facts.bfsPair.shipped;
-      const hasRuleDiff = facts.bfsPair.ruleDiff.length > 0;
-      const hasGuardDiff = facts.bfsPair.guardDiff.length > 0;
-
-      // Check for initial-state violation in shipped
-      let shippedInitialViolated = false;
-      if (shipped.exploredStates === 1 && shipped.invariantViolations.length > 0) {
-        shippedInitialViolated = true;
-      }
-
-      markdown += '### Shipped scenario\n\n';
-      let shippedRuleName = shipped.invariantViolations.length > 0 ? shipped.invariantViolations[0]!.violatedInvariantName : undefined;
-      markdown += formatBfsSectionForMachineJson(shipped, facts.specName || 'shipped', 'Shipped scenario', shippedRuleName);
-
-      // Add comparison section
-      markdown += '### What changed\n\n';
-
-      // Check if edit removed the failure
-      if (shipped.isSound === false && exported.isSound === true && !exported.truncated) {
-        // But only if neither guard nor rule was changed
-        if (!hasGuardDiff && !hasRuleDiff) {
-          markdown += 'The edit removed the failure found in the shipped scenario.\n\n';
-        }
-      }
-
-      // If rules were edited, note that comparison is unreliable
-      if (hasRuleDiff) {
-        markdown += 'The rule being checked was changed, so this result does not compare with the shipped scenario.\n\n';
-        markdown += 'Changed rules:\n\n';
-        for (const diff of facts.bfsPair.ruleDiff) {
-          markdown += `- ${diff.name}:\n`;
-          markdown += `  - Was: \`${diff.original}\`\n`;
-          markdown += `  - Now: \`${diff.edited}\`\n`;
-        }
-        markdown += '\n';
-      }
-
-      // If guards were edited, list them
-      if (hasGuardDiff) {
-        markdown += 'Changed guards and effects:\n\n';
-        for (const diff of facts.bfsPair.guardDiff) {
-          markdown += `- ${diff.event}\n`;
-          if (diff.original.guard !== diff.edited.guard) {
-            const origGuard = diff.original.guard || '(no guard)';
-            const editedGuard = diff.edited.guard || '(no guard)';
-            markdown += `  - Guard: \`${origGuard}\` → \`${editedGuard}\`\n`;
-          }
-          if (diff.original.effects !== diff.edited.effects) {
-            const origEffects = diff.original.effects || '(no effects)';
-            const editedEffects = diff.edited.effects || '(no effects)';
-            markdown += `  - Effects: \`${origEffects}\` → \`${editedEffects}\`\n`;
-          }
-        }
-        markdown += '\n';
-      }
-
-      // If nothing changed
-      if (!hasGuardDiff && !hasRuleDiff) {
-        markdown += 'Same guards, effects and rules as the shipped scenario.\n\n';
-      }
-    }
-
-    // Add "Check it yourself" section for exit codes 0–2
-    if (exitCode === 0 || exitCode === 1 || exitCode === 2) {
-      markdown += `## Check it yourself\n\n${getCheckYourselfCommand(facts)}\n`;
-    }
-  } else if (format === 'played-run' && facts.playedRun) {
-    const report = facts.playedRun.bfsReport;
-
-    // Check for invalid state
-    if (report.exploredStates === 0) {
-      exitCode = 3;
-      markdown = 'Input rejected: rules are invalid or could not be parsed.';
-      return { exitCode, markdown, format };
-    }
-
-    // Determine exit code based on shortestGoalTrace
-    if (report.shortestGoalTrace !== null) {
-      exitCode = 0;
-    } else if (report.truncated) {
-      exitCode = 2;
-    } else {
-      exitCode = 1;
-    }
-
-    // Build headline
-    const headline = getHeadline(format, exitCode);
-    if (headline) {
-      markdown += headline + '\n\n';
-    }
-
-    // Add replay and BFS sentence
-    markdown += formatPlayedRunSection(facts);
-
-    // Add "Ways to lose" section for exit codes 0–2
-    if (exitCode === 0 || exitCode === 1 || exitCode === 2) {
-      markdown += formatWaysToLoseSectionForPlayedRun(report);
-    }
-
-    // Add "Check it yourself" section for exit codes 0–2
-    if (exitCode === 0 || exitCode === 1 || exitCode === 2) {
-      markdown += `## Check it yourself\n\n${getCheckYourselfCommand(facts)}\n`;
-    }
-  } else {
-    // Unknown or unhandled format
-    exitCode = 3;
-    markdown = 'Input rejected: unrecognised format.';
+  if (getVerificationCoverage(facts.report) === 'invalid') {
+    return { exitCode: 3, format: facts.format, markdown: 'Verification did not run: no states were explored.\n' };
   }
-
-  // Ensure markdown is non-empty
-  if (!markdown || markdown.trim().length === 0) {
-    markdown = 'No verdict produced.';
-  }
-
-  return { exitCode, markdown, format };
+  return facts.format === 'machine-json' ? machineVerdict(facts) : playedVerdict(facts);
 }

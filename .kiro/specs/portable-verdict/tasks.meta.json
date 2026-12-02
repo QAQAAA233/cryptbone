@@ -1,0 +1,132 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Add `VerdictFacts`, `VerdictResult`, `VerdictFormat`, `BfsPair`, and `PlayedRunFacts` interfaces to `skeleton/src/types.ts` exactly as specified in the design": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387076
+      },
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245391959
+      },
+      {
+        "executionId": "51cc589c-7d54-47ec-82b4-e4ab1c4579c0",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245463489
+      }
+    ],
+    "1.2 Re-export the new types from `skeleton/src/index.ts`": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387082
+      },
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245394015
+      }
+    ],
+    "2.1 Create `skeleton/src/verdict.ts` exporting `formatVerdict(facts: VerdictFacts): VerdictResult` and `markdownEscape(s: string): string`; implement headline mapping, all nine verdict-sentence forms from the sentence table (using `getVerificationCoverage`), Markdown_Escape on every embedded string, the `## Check it yourself` section, the `## Ways to lose` section for Played_Run, and the initial-state violation sentence; no imports outside `skeleton/src/`": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387089
+      }
+    ],
+    "2.2 Create `skeleton/tests/verdict.pbt.test.ts` with:": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387096
+      }
+    ],
+    "3.1 Create `app-1-wraithtrace/src/verdict-adapter.ts` exporting `buildMachineJsonFacts(raw: string, maxDepth?: number): VerdictFacts`; implement the five-step logic (parse, `deserializeSpec`, `readMachineJson` preset match, dual BFS, `guardDiff`); this is the only module that may import `readMachineJson` or the preset list": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387101
+      }
+    ],
+    "3.2 Add tests in `app-1-wraithtrace/tests/wraithtrace.test.ts`:": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387107
+      }
+    ],
+    "4.1 Create `app-2-cryptcraft/src/verdict-adapter.ts` exporting `buildPlayedRunFacts(raw: string, maxDepth?: number): VerdictFacts`; implement the four-step logic (parse, format/version validation, `replayPlayedHistory`, BFS); this is the only module that may import `replayPlayedHistory`": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387113
+      }
+    ],
+    "4.2 Add tests in `app-2-cryptcraft/tests/run-evidence.test.ts`:": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387119
+      }
+    ],
+    "5.1 Create `scripts/verdict.mjs` as an ESM script: parse argv for a positional file path plus optional `--depth` (validate against `{0,2,8,32,64}`) and `--out`; reject files >5 MB before `JSON.parse`; use `detectFormat` to route to the appropriate adapter; write Markdown to stdout or `--out` on exit codes 0–2; write rejection reasons to stderr only; exit with the formatter's `exitCode`": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387125
+      }
+    ],
+    "5.2 Add a new test file `skeleton/tests/verdict-cli.test.ts`:": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387130
+      }
+    ],
+    "6.1 Add a fifth entry to `TOOLS` in `mcp-server/src/index.ts` with name `summarize_evidence`, input schema `{ evidenceJson: string }` (required), and a description noting that the caller is responsible for string size; add the handler inside `handleToolCall`: reject strings >5,242,880 characters before `JSON.parse` with `isError: true`; detect format; call the appropriate adapter; call `formatVerdict`; return `{ content: [{ type: 'text', text: markdown }], isError: exitCode === 3 }`": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387146
+      }
+    ],
+    "6.2 Extend `mcp-server/tests/mcp.test.ts`:": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387151
+      }
+    ],
+    "7.1 Modify `app-1-wraithtrace/src/components/ExportModal.tsx`: add `'verdict'` to the `ExportFormat` union; add a \"Verdict\" tab button with an `exitCode`-derived colour indicator (green/red/amber/none using existing `cb-` classes); when selected, call `buildMachineJsonFacts(serializeSpec(spec), maxDepth)` then `formatVerdict` and display `result.markdown`; set download filename to `<stem>.verdict.md`; Copy and Download work identically to other tabs; add no new CSS rules": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387158
+      }
+    ],
+    "7.2 Extend `app-1-wraithtrace/tests/wraithtrace.test.ts`:": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387165
+      }
+    ],
+    "8.1 Modify `app-2-cryptcraft/src/components/LevelStudio.tsx`: add a \"Copy Verdict\" button enabled by `canDownloadEvidence`; when clicked, call `buildPlayedRunFacts` from the CryptCraft adapter with the serialised evidence JSON, then `formatVerdict`, then `navigator.clipboard.writeText(result.markdown)`; display an inline `<p role=\"status\">` feedback message on clipboard failure using an existing `cb-` class; display the adjacent label (\"✓ Escape Proven\" / \"✗ Softlock\" / \"~ Search Not Finished\" / nothing) derived from `exitCode`; add no new CSS rules": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387191
+      }
+    ],
+    "8.2 Extend `app-2-cryptcraft/tests/run-evidence.test.ts`:": [
+      {
+        "executionId": "6bcbb93e-0a08-49ff-ad66-df3d9b14a51b",
+        "chatSessionId": "sess_92899a04-3871-46d5-8be7-75964b937cad",
+        "timestamp": 1796245387201
+      }
+    ]
+  }
+}

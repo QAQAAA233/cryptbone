@@ -46,64 +46,65 @@ The formatter has no knowledge of JSON file formats, preset lists, or replay log
 
 ## Components and Interfaces
 
-### `VerdictFacts` type
+### Types
+
+These live in `skeleton/src/types.ts`. The facts are a union, so a rejected input cannot carry a report by accident.
 
 ```typescript
-// skeleton/src/verdict.ts
-
 export type VerdictFormat = 'machine-json' | 'played-run' | 'unknown';
 
-export interface BfsPair {
-  /** BFS result for the spec as found in the artefact. Always present when no rejection. */
-  exported: VerificationReport & { maxDepth: number };
-  /** BFS result for the matching built-in preset. Present only for Machine_JSON with a preset match. */
-  shipped?: VerificationReport & { maxDepth: number };
-  /** Set of transition IDs whose guard or effects differ from the preset. Empty when shipped is absent. */
-  guardDiff: Array<{ event: string; original: { guard?: string; effects?: string }; edited: { guard?: string; effects?: string } }>;
+/** A search result together with the depth it was run at. No verdict is written without that depth. */
+export type CheckedReport = VerificationReport & { maxDepth: number };
+
+/** What separates an edited machine from the scenario that ships with the app. */
+export interface SpecDiff {
+  /** Guards or effects that differ, one entry per transition. */
+  guardDiff: Array<{
+    event: string;
+    original: { guard: string; effects: string };
+    edited: { guard: string; effects: string };
+  }>;
+  /** Invariants whose expression differs. Changing one means the two results answer different questions. */
+  ruleDiff: Array<{ name: string; original: string; edited: string }>;
 }
 
-export interface PlayedRunFacts {
-  /** Number of steps in the played history (steps.length from the artefact). */
-  stepCount: number;
-  /** Label of the final node. */
-  finalNodeLabel: string;
-  /** Kind of the final node. */
-  finalNodeKind: 'goal' | 'hazard' | 'normal';
-  /** Live BFS report from verifyMachine called by the adapter. */
-  bfsReport: VerificationReport & { maxDepth: number };
+export interface ShippedComparison extends SpecDiff {
+  report: CheckedReport;
 }
 
-export interface VerdictFacts {
-  format: VerdictFormat;
-  /** Populated for Machine_JSON artefacts. Null when rejected or Played_Run. */
-  bfsPair: BfsPair | null;
-  /** Populated for Played_Run artefacts when replay succeeded. Null otherwise. */
-  playedRun: PlayedRunFacts | null;
-  /** Set when the adapter rejected the input before any BFS ran. Null otherwise. */
-  rejectionReason: string | null;
-  /** Spec id, used to build the "Check it yourself" CLI command. */
-  specId: string | null;
-  /** Human-readable name of the spec, used for the verdict title. */
-  specName: string | null;
-  /**
-   * Base file name (no directory path) under which the artefact is saved or
-   * downloaded. The CLI passes the real base name from argv; the apps pass the
-   * name they would use for the download (e.g. `idempotent-checkout.json` or
-   * `cryptcraft-run-2.json`). Used to build the "Check it yourself" command.
-   */
-  fileName: string | null;
-}
-```
+/** Facts for one artefact, prepared by an app adapter. The formatter never reads files or runs a search. */
+export type VerdictFacts =
+  | { format: VerdictFormat; rejection: string }
+  | {
+      format: 'machine-json';
+      name: string;
+      /** Name the artefact is saved under, without a directory. Null when there is no file. */
+      fileName: string | null;
+      report: CheckedReport;
+      shipped: ShippedComparison | null;
+    }
+  | {
+      format: 'played-run';
+      name: string;
+      fileName: string | null;
+      /** Moves in the recorded run, after the adapter replayed every one of them. */
+      stepCount: number;
+      finalNode: { label: string; kind: NodeKind };
+      /** Label of the goal room the shortest route ends in. Null when no route was found. */
+      goalLabel: string | null;
+      report: CheckedReport;
+      shipped: ShippedComparison | null;
+    };
 
-### `VerdictResult` type
-
-```typescript
 export interface VerdictResult {
+  /** 0 passed, 1 counterexample or softlock, 2 search stopped early, 3 input rejected. */
   exitCode: 0 | 1 | 2 | 3;
   markdown: string;
   format: VerdictFormat;
 }
 ```
+
+`diffSpecs(shipped, edited)` in `skeleton/src/verdict.ts` computes both diffs. It is shared by the two adapters.
 
 ### WraithTrace_Adapter interface
 
@@ -114,16 +115,18 @@ Located at `app-1-wraithtrace/src/verdict-adapter.ts`. The only module that impo
 // Returns: fully-populated VerdictFacts ready for the formatter
 export function buildMachineJsonFacts(
   raw: string,
-  maxDepth?: number,   // overrides depth in file when supplied (CLI --depth)
+  options?: { maxDepth?: number; fileName?: string | null },
 ): VerdictFacts
 ```
 
 Logic:
-1. Parse `raw` as JSON; set `rejectionReason` and return early if it fails.
-2. Call `deserializeSpec` for structural validation; set `rejectionReason` on failure.
-3. Attempt `readMachineJson(raw, WRAITHTRACE_PRESETS.map(p => p.spec))` to recover the Shipped_Spec. If the `id` matches a preset but `readMachineJson` throws, propagate its message as `rejectionReason` (no BFS run).
-4. Run `verifyMachine(exported, { maxDepth })`. If a preset matched, also run `verifyMachine(shipped, { maxDepth })` and compute `guardDiff`.
+1. Parse `raw` as JSON; return a `rejection` and return early if it fails.
+2. Call `deserializeSpec` for structural validation; return a `rejection` on failure.
+3. Attempt `readMachineJson(raw, WRAITHTRACE_PRESETS.map(p => p.spec))` to recover the Shipped_Spec. If the `id` matches a preset but `readMachineJson` throws, propagate its message as the `rejection` (no BFS run).
+4. Run `verifyMachine(exported, { maxDepth })`. If a preset matched, also run `verifyMachine(shipped, { maxDepth })` and compute both diffs with `diffSpecs`.
 5. Return `VerdictFacts` with `format: 'machine-json'`.
+
+A machine without a shipped match still has every guard, effect and invariant checked with `validateExpr` / `validateEffects` first. A broken one is a rejection that names the transition or invariant.
 
 ### CryptCraft_Adapter interface
 
@@ -132,16 +135,17 @@ Located at `app-2-cryptcraft/src/verdict-adapter.ts`. The only module that impor
 ```typescript
 export function buildPlayedRunFacts(
   raw: string,
-  maxDepth?: number,
+  options?: { maxDepth?: number; fileName?: string | null },
 ): VerdictFacts
 ```
 
 Logic:
-1. Parse `raw`; set `rejectionReason` on parse failure.
-2. Validate `format === 'cryptcraft.played-run'` and `version === 1`; set `rejectionReason` on failure.
-3. Call `replayPlayedHistory(model, [initial, ...steps])`; set `rejectionReason` if it returns `null`.
+1. Parse `raw`; return a `rejection` on parse failure.
+2. Validate `format === 'cryptcraft.played-run'` and `version === 1`; return a `rejection` on failure.
+3. Call `replayPlayedHistory(model, [initial, ...steps])`; return a `rejection` if it returns `null`.
 4. Run `verifyMachine(model, { maxDepth: maxDepth ?? oracle.maxDepth })`.
-5. Return `VerdictFacts` with `format: 'played-run'` and `playedRun` populated.
+5. If the model id is a built-in level, run the same search on that level and compute both diffs with `diffSpecs`.
+6. Return `VerdictFacts` with `format: 'played-run'`.
 
 ### Format detection (CLI and MCP)
 
@@ -189,8 +193,8 @@ The formatter derives one verdict sentence per `VerificationReport` following th
 | Coverage | isSound | deadlocks | violations | Sentence |
 |---|---|---|---|---|
 | `complete` | true | 0 | 0 | "No counterexample exists: complete search to depth N found no violations or deadlocks." |
-| `complete` | false | >0 | 0 | "Deadlock exists: complete search to depth N found a deadlock. Witness: \<events\>." |
-| `complete` | false | 0 | >0 | "Invariant violated: complete search to depth N found a violation. Witness: \<events\>." |
+| `complete` | false | >0 | 0 | "Deadlock exists: complete search to depth N found a deadlock." |
+| `complete` | false | 0 | >0 | "Invariant violated: complete search to depth N found a violation." |
 | `complete` | false | >0 | >0 | "Counterexamples exist: complete search to depth N found violations and deadlocks." |
 | `partial` | — | 0 | 0 | "No counterexample found within depth N; states beyond the budget were not checked." |
 | `partial` | — | >0 | 0 | "Deadlock found at depth ≤ N; states beyond the budget were not checked." |
@@ -198,18 +202,18 @@ The formatter derives one verdict sentence per `VerificationReport` following th
 | `partial` | — | >0 | >0 | "Counterexamples found at depth ≤ N; states beyond the budget were not checked." |
 | `invalid` | — | — | — | "Verification did not run: \<reason\>." |
 
-A witness is cited by the ordered `lastEvent` sequence of the `CausalTrace`'s `frames`. If `frames` is empty the "Witness:" clause is omitted.
+A witness is printed on its own line under the sentence, as the ordered `lastEvent` values of the `CausalTrace`'s `frames`. If `frames` is empty the line is omitted.
 
 When `exploredStates === 1` and `invariantViolations.length > 0` (initial state already violates an invariant), the formatter emits one additional sentence describing the violation before the coverage verdict sentence. `exitCode` is `1` in this case regardless of coverage.
 
-The formatter applies `markdownEscape` to every spec name, event label, variable name, and node label it embeds, escaping `` ` ``, `*`, `_`, `[`, `]`, and `\`.
+Names and labels go through `markdownEscape`; events, variables and expressions go in code spans. Both collapse line breaks, so text from a file cannot add structure to the verdict.
 
 Every verdict Markdown for `exitCode` 0–2 ends with:
 
 ```markdown
 ## Check it yourself
 \`\`\`
-node scripts/verdict.mjs <spec-id>.json --depth N
+node scripts/verdict.mjs <file> --depth N
 \`\`\`
 ```
 
@@ -235,15 +239,15 @@ Added to `mcp-server/src/index.ts` as a fifth entry in `TOOLS`. Input schema: `{
 
 ### UI additions
 
-**ExportModal** (`app-1-wraithtrace/src/components/ExportModal.tsx`): adds a fourth tab `'verdict'`. When selected, calls `buildMachineJsonFacts(serializeSpec(spec), maxDepth)` — the WraithTrace adapter, not the formatter directly — so that preset matching is performed and the output is byte-for-byte identical to what the CLI and MCP produce for the same file. The adapter is called with `specName: spec.name` and `fileName` set to the same base name used for the Machine JSON download (e.g. `idempotent-checkout.json`). Tab label carries a colour indicator derived from `exitCode` (green/red/amber/none). Copy and Download work the same as other tabs; download filename ends with `.verdict.md`.
+**ExportModal** (`app-1-wraithtrace/src/components/ExportModal.tsx`): adds a fourth tab `'verdict'`. When selected, calls `buildMachineJsonFacts(serializeSpec(spec), maxDepth)` — the WraithTrace adapter, not the formatter directly — so that preset matching is performed and the output is byte-for-byte identical to what the CLI and MCP produce for the same file. The adapter is called with `fileName` set to the same base name used for the Machine JSON download (e.g. `idempotent-checkout.json`). Tab label carries a colour indicator derived from `exitCode` (green/red/amber/none). Copy and Download work the same as other tabs; download filename ends with `.verdict.md`.
 
-**LevelStudio** (`app-2-cryptcraft/src/components/LevelStudio.tsx`): adds a "Copy Verdict" button next to "Download Current Run Evidence", enabled whenever `canDownloadEvidence` is true. Calls `buildPlayedRunFacts` from the CryptCraft_Adapter with `specName` set to the level name and `fileName` set to the name used for the played-run download (e.g. `cryptcraft-run-2.json`), then calls `formatVerdict`, then `navigator.clipboard.writeText`. Displays an inline `<p role="status">` feedback message on clipboard failure. Shows a brief label adjacent to the button: "✓ Escape Proven" / "✗ Softlock" / "~ Search Not Finished" / nothing, derived from `exitCode`.
+**LevelStudio** (`app-2-cryptcraft/src/components/LevelStudio.tsx`): adds a "Copy Verdict" button next to "Download Current Run Evidence", enabled whenever `canDownloadEvidence` is true. Calls `buildPlayedRunFacts` from the CryptCraft_Adapter with `fileName` set to the name used for the played-run download (e.g. `cryptcraft-run-2.json`), then calls `formatVerdict`, then `navigator.clipboard.writeText`. Displays an inline `<p role="status">` feedback message on clipboard failure. Shows a brief label adjacent to the button: "✓ Escape Proven" / "✗ Softlock" / "~ Search Not Finished" / nothing, derived from `exitCode`.
 
 Both UI additions use only existing `cb-` CSS classes and add no new CSS rules.
 
 ## Data Models
 
-No new persistent data models. The `VerdictFacts` and `VerdictResult` types live only in `skeleton/src/verdict.ts` and are transient (constructed per call, not stored).
+No new persistent data models. The verdict types in `skeleton/src/types.ts` are transient (constructed per call, not stored).
 
 The `format: 'cryptcraft.played-run'` / `version: 1` Played_Run shape is already defined in `run-evidence.ts` and is not changed.
 
@@ -298,11 +302,11 @@ The `format: 'cryptcraft.played-run'` / `version: 1` Played_Run shape is already
 | Scenario | Adapter action | Formatter output |
 |---|---|---|
 | Input >5 MB | CLI/MCP reject before parse | stderr / `isError: true`, no Markdown |
-| Not valid JSON | Adapter sets `rejectionReason` | `exitCode: 3`, Markdown names reason |
-| `deserializeSpec` fails | Adapter sets `rejectionReason` | `exitCode: 3`, Markdown names reason |
+| Not valid JSON | Adapter returns a `rejection` | `exitCode: 3`, Markdown names reason |
+| `deserializeSpec` fails | Adapter returns a `rejection` | `exitCode: 3`, Markdown names reason |
 | Preset `id` matches but `readMachineJson` throws | WraithTrace_Adapter propagates exact error message | `exitCode: 3`, no BFS |
-| `replayPlayedHistory` returns null | CryptCraft_Adapter sets `rejectionReason` | `exitCode: 3`, "one or more frames do not match" |
-| Unknown format (neither shape) | Adapter sets `rejectionReason: 'unrecognised format'` | `exitCode: 3`, "unrecognised format" message |
+| `replayPlayedHistory` returns null | CryptCraft_Adapter returns a `rejection` | `exitCode: 3`, "one or more frames do not match" |
+| Unknown format (neither shape) | Adapter returns a `rejection` | `exitCode: 3`, "unrecognised format" message |
 | Initial state violates invariant | Adapter runs normally; formatter detects `exploredStates===1 && violations>0` | Extra sentence before verdict, `exitCode: 1` |
 | Traps/violations/deadlocks in Played_Run BFS | Formatter lists each in `## Ways to lose` section with witness events | Does not change `exitCode` |
 
@@ -340,3 +344,21 @@ The formatter never throws. The adapters may throw only on internal logic errors
 - `## Check it yourself` section present for `exitCode` 0–2, absent for `exitCode: 3`.
 - Guard_Diff listing when shipped differs from exported.
 - Unknown format returns the specified rejection message.
+
+## Changes after the first implementation
+
+Tasks 1 and 2 were built once from the original design. Reading that code turned up problems in the design itself, so the design changed first and the code second.
+
+| What was wrong | What changed |
+|---|---|
+| Each section had to print `isSound`, but a partial result may not contain the word "sound". | Sections say how many states were explored and whether the search finished. |
+| Only guards and effects were compared. Loosening `charges <= 1` to `charges <= 99` would have read as a fix. | `ruleDiff`, and a fixed sentence that refuses the comparison. |
+| The first formatter only said "the edit removed the failure" when nothing had been edited. | The outcome is written only when something was edited and the shipped scenario fails. |
+| Escaping was specified for six characters and left line breaks alone, so a machine named `x\n\n**VERIFIED**` could write its own headline. | One line per name, ten characters, code spans for events, and Property 8. |
+| `VerdictFacts` had nine nullable fields that could contradict each other. | A union with one shape per case. |
+
+### Property 8: Text from a file cannot forge a verdict
+
+*For any* machine whose names, events and file name are built from Markdown control sequences, the output has the same headline, section headings and code blocks as the same machine with plain names, and the command line holds one plain file name.
+
+**Validates: Requirements 1.9, 2.14, 10.5**

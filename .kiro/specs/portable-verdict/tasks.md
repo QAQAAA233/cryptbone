@@ -21,7 +21,7 @@ Implement the portable-verdict feature by building the pure formatter in the ske
     - Property 4 (witness event sequence): for every first `CausalTrace` from `verifyMachine`, the formatter's `markdown` contains its `lastEvent` sequence in order — _Validates: Requirements 2.11, 9.2_
     - Unit test: `markdownEscape` escapes all six special characters (`` ` ``, `*`, `_`, `[`, `]`, `\`)
     - Unit test: `## Check it yourself` present for `exitCode` 0–2, absent for `exitCode` 3
-    - Unit test: `exitCode 3` rejection reason on `rejectionReason !== null`
+    - Unit test: `exitCode 3` for a rejection
     - Unit test: initial-state violation emits violation sentence in its own section
     - Unit test: Played_Run with BFS-found traps lists all findings in `## Ways to lose` with witness events
     - Unit test: Edited machine layout with preset match and unchanged guards
@@ -32,23 +32,23 @@ Implement the portable-verdict feature by building the pure formatter in the ske
   - _Requirements: 1.1, 1.2, 2.1–2.14, 10.1, 10.2, 10.5_
 
 - [ ] 3. Implement the WraithTrace adapter and its tests
-  - [ ] 3.1 Create `app-1-wraithtrace/src/verdict-adapter.ts` exporting `buildMachineJsonFacts(raw: string, maxDepth?: number): VerdictFacts`; implement the five-step logic (parse, `deserializeSpec`, `readMachineJson` preset match, dual BFS, `guardDiff`); this is the only module that may import `readMachineJson` or the preset list
+  - [ ] 3.1 Create `app-1-wraithtrace/src/verdict-adapter.ts` exporting `buildMachineJsonFacts(raw: string, options?: { maxDepth?: number; fileName?: string | null }): VerdictFacts`; implement the five-step logic (parse, `deserializeSpec`, `readMachineJson` preset match, dual BFS, `guardDiff`); this is the only module that may import `readMachineJson` or the preset list
   - [ ] 3.2 Add tests in `app-1-wraithtrace/tests/wraithtrace.test.ts`:
-    - Machine JSON with preset match produces `bfsPair.shipped` present and `guardDiff` computed — _Validates: Requirements 3.1, 3.3_
-    - Machine JSON with no preset match produces `bfsPair.shipped` absent — _Validates: Requirement 3.5_
-    - Invalid JSON sets `rejectionReason` — _Validates: Requirement 1.11_
-    - Preset `id` match but `readMachineJson` throws propagates exact error as `rejectionReason` — _Validates: Requirements 3.9, 10.8_
+    - Machine JSON with preset match has `shipped` with both diffs — _Validates: Requirements 3.1, 3.3_
+    - Machine JSON with no preset match has `shipped: null` — _Validates: Requirement 3.5_
+    - Invalid JSON returns a `rejection` — _Validates: Requirement 1.11_
+    - Preset `id` match but `readMachineJson` throws propagates exact error as the `rejection` — _Validates: Requirements 3.9, 10.8_
     - Guard_Diff lists changed transitions correctly — _Validates: Requirement 3.3_
   - Run `npm run typecheck -- -p app-1-wraithtrace && npx vitest run app-1-wraithtrace/tests/wraithtrace.test.ts`
   - _Requirements: 1.11, 3.1–3.9, 10.3, 10.8_
 
 - [ ] 4. Implement the CryptCraft adapter and its tests
-  - [ ] 4.1 Create `app-2-cryptcraft/src/verdict-adapter.ts` exporting `buildPlayedRunFacts(raw: string, maxDepth?: number): VerdictFacts`; implement the four-step logic (parse, format/version validation, `replayPlayedHistory`, BFS); this is the only module that may import `replayPlayedHistory`
+  - [ ] 4.1 Create `app-2-cryptcraft/src/verdict-adapter.ts` exporting `buildPlayedRunFacts(raw: string, options?: { maxDepth?: number; fileName?: string | null }): VerdictFacts`; implement the four-step logic (parse, format/version validation, `replayPlayedHistory`, BFS); this is the only module that may import `replayPlayedHistory`
   - [ ] 4.2 Add tests in `app-2-cryptcraft/tests/run-evidence.test.ts`:
-    - Valid Played_Run produces `playedRun.stepCount`, `finalNodeLabel`, `finalNodeKind`, and `bfsReport` populated — _Validates: Requirements 4.3_
-    - Wrong `format` or `version` sets `rejectionReason` naming the failed field — _Validates: Requirement 4.1_
-    - `replayPlayedHistory` returning `null` sets `rejectionReason` — _Validates: Requirement 4.2_
-    - Unknown format (neither shape) sets `rejectionReason: 'unrecognised format'` — _Validates: Requirement 10.6_
+    - Valid Played_Run has `stepCount`, `finalNode`, `goalLabel` and `report`; a built-in level id also has `shipped` — _Validates: Requirements 4.3_
+    - Wrong `format` or `version` returns a `rejection` naming the failed field — _Validates: Requirement 4.1_
+    - `replayPlayedHistory` returning `null` returns a `rejection` — _Validates: Requirement 4.2_
+    - Unknown format (neither shape) returns the "unrecognised format" `rejection` — _Validates: Requirement 10.6_
   - Run `npm run typecheck -- -p app-2-cryptcraft && npx vitest run app-2-cryptcraft/tests/run-evidence.test.ts`
   - _Requirements: 1.12, 4.1–4.9, 10.4, 10.6_
 
@@ -76,7 +76,7 @@ Implement the portable-verdict feature by building the pure formatter in the ske
   - _Requirements: 8.1–8.6_
 
 - [ ] 7. Add the Verdict tab to WraithTrace's ExportModal and test it
-  - [ ] 7.1 Modify `app-1-wraithtrace/src/components/ExportModal.tsx`: add `'verdict'` to the `ExportFormat` union; add a "Verdict" tab button with an `exitCode`-derived colour indicator (green/red/amber/none using existing `cb-` classes); when selected, call `buildMachineJsonFacts(serializeSpec(spec), maxDepth)` then `formatVerdict` and display `result.markdown`; set download filename to `<stem>.verdict.md`; Copy and Download work identically to other tabs; add no new CSS rules
+  - [ ] 7.1 Modify `app-1-wraithtrace/src/components/ExportModal.tsx`: add `'verdict'` to the `ExportFormat` union; add a "Verdict" tab button with an `exitCode`-derived colour indicator (green/red/amber/none using existing `cb-` classes); when selected, call `buildMachineJsonFacts(serializeSpec(spec), { maxDepth, fileName })` then `formatVerdict` and display `result.markdown`; set download filename to `<stem>.verdict.md`; Copy and Download work identically to other tabs; add no new CSS rules
   - [ ] 7.2 Extend `app-1-wraithtrace/tests/wraithtrace.test.ts`:
     - `buildMachineJsonFacts` + `formatVerdict` on the first preset produces a non-empty markdown string with the correct headline — _Validates: Requirements 6.2, 6.3_
     - Download name ends with `.verdict.md` — _Validates: Requirement 6.6_

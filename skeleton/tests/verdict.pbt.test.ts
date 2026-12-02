@@ -1,35 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
-  createInitialSnapshot,
-  deserializeSpec,
   detectFormat,
+  diffSpecs,
   formatVerdict,
-  getVerificationCoverage,
   markdownEscape,
-  replayTrace,
-  serializeSpec,
+  VERIFICATION_DEPTH_CHOICES,
   verifyMachine,
-  type CausalTrace,
   type StateMachineSpec,
-  type VarMap,
-  type VerificationReport,
   type VerdictFacts,
 } from '../src/index';
-
-const VERIFICATION_DEPTH_CHOICES = [0, 2, 8, 32, 64];
-
-const varNameArb = fc.constantFrom('a', 'b', 'c', 'retries', 'hasKey', 'charges');
-const intArb = fc.integer({ min: -50, max: 50 });
-
-const envArb: fc.Arbitrary<VarMap> = fc.record({
-  a: intArb,
-  b: intArb,
-  c: intArb,
-  retries: fc.integer({ min: 0, max: 10 }),
-  hasKey: fc.boolean(),
-  charges: fc.integer({ min: 0, max: 5 }),
-});
 
 function makeRandomSpecArb(): fc.Arbitrary<StateMachineSpec> {
   const nodeIds = ['n0', 'n1', 'n2', 'n3', 'goal'];
@@ -89,543 +69,243 @@ function makeRandomSpecArb(): fc.Arbitrary<StateMachineSpec> {
     });
 }
 
-function makeBfsFactsFromSpec(
-  spec: StateMachineSpec,
-  maxDepth: number
-): VerdictFacts {
+const machineFacts = (spec: StateMachineSpec, maxDepth: number, shippedSpec?: StateMachineSpec): VerdictFacts => ({
+  format: 'machine-json',
+  name: spec.name,
+  fileName: 'spec.json',
+  report: { ...verifyMachine(spec, { maxDepth }), maxDepth },
+  shipped: shippedSpec
+    ? { report: { ...verifyMachine(shippedSpec, { maxDepth }), maxDepth }, ...diffSpecs(shippedSpec, spec) }
+    : null,
+});
+
+const playedFacts = (spec: StateMachineSpec, maxDepth: number, shippedSpec?: StateMachineSpec): VerdictFacts => {
   const report = verifyMachine(spec, { maxDepth });
+  const goalId = report.shortestGoalTrace?.frames.at(-1)?.nodeId ?? null;
+  const label = (id: string) => spec.nodes.find((n) => n.id === id)!.label;
   return {
-    format: 'machine-json',
-    bfsPair: {
-      exported: { ...report, maxDepth },
-      guardDiff: [],
-      ruleDiff: [],
-    },
-    playedRun: null,
-    rejectionReason: null,
-    specId: spec.id,
-    specName: spec.name,
-    fileName: 'spec.json',
+    format: 'played-run',
+    name: spec.name,
+    fileName: 'run.json',
+    stepCount: 0,
+    finalNode: spec.nodes.find((n) => n.id === spec.initialNodeId)!,
+    goalLabel: goalId ? label(goalId) : null,
+    report: { ...report, maxDepth },
+    shipped: shippedSpec
+      ? { report: { ...verifyMachine(shippedSpec, { maxDepth }), maxDepth }, ...diffSpecs(shippedSpec, spec) }
+      : null,
   };
-}
+};
 
-describe('@cryptbone/core Verdict Tests', () => {
-  describe('Property 1: Output contract', () => {
-    it('for any VerdictFacts, exitCode is in {0,1,2,3} and markdown is non-empty', () => {
-      fc.assert(
-        fc.property(makeRandomSpecArb(), fc.constantFrom(...VERIFICATION_DEPTH_CHOICES), (spec, depth) => {
-          const facts = makeBfsFactsFromSpec(spec, depth);
-          const result = formatVerdict(facts);
+const depthArb = fc.constantFrom(...VERIFICATION_DEPTH_CHOICES);
+const HEADLINES = {
+  'machine-json': ['VERIFIED', 'COUNTEREXAMPLE FOUND', 'SEARCH NOT FINISHED'],
+  'played-run': ['ESCAPE PROVEN', 'SOFTLOCK', 'SEARCH NOT FINISHED'],
+} as const;
 
-          expect([0, 1, 2, 3]).toContain(result.exitCode);
-          expect(typeof result.markdown).toBe('string');
-          expect(result.markdown.length).toBeGreaterThan(0);
-        }),
-        { numRuns: 100 }
-      );
-    });
+describe('verdict properties over random machines', () => {
+  it('1. every result has one headline that matches its exit code', () => {
+    fc.assert(fc.property(makeRandomSpecArb(), depthArb, fc.boolean(), (spec, depth, played) => {
+      const result = formatVerdict(played ? playedFacts(spec, depth) : machineFacts(spec, depth));
+      expect(result.exitCode).toBeLessThan(3);
+      const bold = result.markdown.match(/^\*\*.+\*\*$/gm);
+      expect(bold).toEqual([`**${HEADLINES[played ? 'played-run' : 'machine-json'][result.exitCode as 0 | 1 | 2]}**`]);
+      expect(result.markdown.startsWith(bold![0])).toBe(true);
+    }));
   });
 
-  describe('Property 2: Verdict honesty — forbidden words', () => {
-    it('partial or invalid coverage never contains "verified", "safe", "sound", "impossible", or "unreachable"', () => {
-      fc.assert(
-        fc.property(makeRandomSpecArb(), fc.constantFrom(...VERIFICATION_DEPTH_CHOICES), (spec, depth) => {
-          const facts = makeBfsFactsFromSpec(spec, depth);
-          const result = formatVerdict(facts);
-
-          const coverage = facts.bfsPair ? getVerificationCoverage(facts.bfsPair.exported) : 'invalid';
-
-          if (coverage === 'partial' || coverage === 'invalid') {
-            const forbidden = ['verified', 'safe', 'sound', 'impossible', 'unreachable'];
-            const lowerMarkdown = result.markdown.toLowerCase();
-            for (const word of forbidden) {
-              expect(lowerMarkdown).not.toContain(word);
-            }
-          }
-        }),
-        { numRuns: 100 }
-      );
-    });
+  it('2. a search that stopped early never uses a word that claims the machine is fine', () => {
+    let partial = 0;
+    fc.assert(fc.property(makeRandomSpecArb(), depthArb, fc.boolean(), (spec, depth, played) => {
+      const facts = played ? playedFacts(spec, depth) : machineFacts(spec, depth);
+      if ('rejection' in facts || !facts.report.truncated) return;
+      partial++;
+      expect(formatVerdict(facts).markdown).not.toMatch(/verified|safe|sound|impossible|unreachable/i);
+    }));
+    expect(partial).toBeGreaterThan(0);
   });
 
-  describe('Property 3: Verdict sentence form', () => {
-    it('verdict sentence matches allowed form for coverage/counterexample case', () => {
-      fc.assert(
-        fc.property(makeRandomSpecArb(), fc.constantFrom(...VERIFICATION_DEPTH_CHOICES), (spec, depth) => {
-          const facts = makeBfsFactsFromSpec(spec, depth);
-          const result = formatVerdict(facts);
-
-          if (!facts.bfsPair) return true;
-
-          const report = facts.bfsPair.exported;
-          const coverage = getVerificationCoverage(report);
-          const markdown = result.markdown.toLowerCase();
-
-          if (coverage === 'complete' && report.isSound) {
-            expect(markdown).toContain('no counterexample exists');
-          } else if (coverage === 'complete' && report.deadlockTraces.length > 0 && report.invariantViolations.length === 0) {
-            expect(markdown).toContain('deadlock exists');
-          } else if (coverage === 'complete' && report.invariantViolations.length > 0 && report.deadlockTraces.length === 0) {
-            expect(markdown).toContain('invariant violated');
-          } else if (coverage === 'complete' && report.deadlockTraces.length > 0 && report.invariantViolations.length > 0) {
-            expect(markdown).toContain('counterexamples exist');
-          }
-
-          return true;
-        }),
-        { numRuns: 100 }
-      );
-    });
+  it('3. the sentence is the one the steering file allows for that coverage and those findings', () => {
+    fc.assert(fc.property(makeRandomSpecArb(), depthArb, (spec, depth) => {
+      const facts = machineFacts(spec, depth);
+      if ('rejection' in facts) return;
+      const { truncated, invariantViolations: v, deadlockTraces: d } = facts.report;
+      const beyond = 'states beyond the budget were not checked.';
+      const allowed = truncated
+        ? v.length && d.length ? `Counterexamples found at depth ≤ ${depth}; ${beyond}`
+          : v.length ? `Invariant violation found at depth ≤ ${depth}; ${beyond}`
+          : d.length ? `Deadlock found at depth ≤ ${depth}; ${beyond}`
+          : `No counterexample found within depth ${depth}; ${beyond}`
+        : v.length && d.length ? `Counterexamples exist: complete search to depth ${depth} found violations and deadlocks.`
+          : v.length ? `Invariant violated: complete search to depth ${depth} found a violation.`
+          : d.length ? `Deadlock exists: complete search to depth ${depth} found a deadlock.`
+          : `No counterexample exists: complete search to depth ${depth} found no violations or deadlocks.`;
+      expect(formatVerdict(facts).markdown.split('\n')).toContain(allowed);
+    }));
   });
 
-  describe('Property 4: Witness event sequence', () => {
-    it('formatter markdown contains the first witness event sequence when present', () => {
-      fc.assert(
-        fc.property(makeRandomSpecArb(), fc.constantFrom(...VERIFICATION_DEPTH_CHOICES), (spec, depth) => {
-          const facts = makeBfsFactsFromSpec(spec, depth);
-          const result = formatVerdict(facts);
-
-          if (!facts.bfsPair) return true;
-
-          const report = facts.bfsPair.exported;
-          
-          // Get the first trace that would be shown in the markdown
-          let firstTrace = report.deadlockTraces[0];
-          if (!firstTrace) {
-            firstTrace = report.invariantViolations[0];
-          }
-          
-          if (firstTrace) {
-            const events = firstTrace.frames
-              .filter((f) => f.lastEvent !== null)
-              .map((f) => f.lastEvent!);
-
-            // Only verify witness appears if there are events in the trace
-            if (events.length > 0) {
-              const eventSequence = events.join(' → ');
-              // The witness should appear in the markdown
-              expect(result.markdown).toContain(eventSequence);
-            }
-          }
-
-          return true;
-        }),
-        { numRuns: 100 }
-      );
-    });
+  it('4. the first witness of each kind is printed event by event, in order', () => {
+    fc.assert(fc.property(makeRandomSpecArb(), depthArb, (spec, depth) => {
+      const facts = machineFacts(spec, depth);
+      if ('rejection' in facts) return;
+      const { markdown } = formatVerdict(facts);
+      for (const [label, trace] of [
+        ['Witness', facts.report.invariantViolations[0]],
+        ['Dead end', facts.report.deadlockTraces[0]],
+      ] as const) {
+        if (!trace || trace.frames.length === 0) continue;
+        expect(markdown).toContain(`- ${label}: ${trace.frames.map((f) => '`' + f.lastEvent + '`').join(' → ')}\n`);
+      }
+    }));
   });
 
-  describe('Unit tests: markdownEscape', () => {
-    it('escapes all six special characters', () => {
-      expect(markdownEscape('`')).toBe('\\`');
-      expect(markdownEscape('*')).toBe('\\*');
-      expect(markdownEscape('_')).toBe('\\_');
-      expect(markdownEscape('[')).toBe('\\[');
-      expect(markdownEscape(']')).toBe('\\]');
-      expect(markdownEscape('\\')).toBe('\\\\');
-
-      const mixed = '`test*_[name]\\path`';
-      const escaped = markdownEscape(mixed);
-      // Check that each special char is escaped with a backslash
-      expect(escaped).toContain('\\`');
-      expect(escaped).toContain('\\*');
-      expect(escaped).toContain('\\_');
-      expect(escaped).toContain('\\[');
-      expect(escaped).toContain('\\]');
-    });
+  it('5. a witness at one depth rules out a pass at any deeper one', () => {
+    fc.assert(fc.property(makeRandomSpecArb(), depthArb, depthArb, (spec, a, b) => {
+      const [shallow, deep] = [Math.min(a, b), Math.max(a, b)];
+      if (formatVerdict(machineFacts(spec, shallow)).exitCode !== 1) return;
+      expect(formatVerdict(machineFacts(spec, deep)).exitCode).toBe(1);
+    }));
   });
 
-  describe('Unit tests: detectFormat', () => {
-    it('detects played-run format', () => {
-      const obj = { format: 'cryptcraft.played-run', version: 1, steps: [] };
-      expect(detectFormat(obj)).toBe('played-run');
-    });
-
-    it('detects machine-json format', () => {
-      const spec: StateMachineSpec = {
-        id: 'test',
-        name: 'Test',
-        domain: 'workflow',
-        description: '',
-        initialNodeId: 'n0',
-        initialVars: {},
-        nodes: [{ id: 'n0', label: 'Start', kind: 'normal' as const, x: 0, y: 0 }],
-        transitions: [],
-        invariants: [],
-      };
-      expect(detectFormat(spec)).toBe('machine-json');
-    });
-
-    it('detects unknown format', () => {
-      expect(detectFormat({ foo: 'bar' })).toBe('unknown');
-      expect(detectFormat('string')).toBe('unknown');
-      expect(detectFormat(null)).toBe('unknown');
-    });
+  it('7. a room passes only when a route to a goal was found, and fails only when the whole search found none', () => {
+    fc.assert(fc.property(makeRandomSpecArb(), depthArb, (spec, depth) => {
+      const facts = playedFacts(spec, depth);
+      if ('rejection' in facts) return;
+      const expected = facts.report.shortestGoalTrace ? 0 : facts.report.truncated ? 2 : 1;
+      expect(formatVerdict(facts).exitCode).toBe(expected);
+    }));
   });
 
-  describe('Unit tests: Edited machine layout', () => {
-    it('formats edited machine with preset match correctly', () => {
-      const spec: StateMachineSpec = {
-        id: 'idempotent-checkout',
-        name: 'Idempotent Checkout',
-        domain: 'workflow',
-        description: 'Test',
-        initialNodeId: 'n0',
-        initialVars: { charges: 0 },
-        nodes: [
-          { id: 'n0', label: 'Start', kind: 'normal' as const, x: 0, y: 0 },
-          { id: 'goal', label: 'Done', kind: 'goal' as const, x: 100, y: 0 },
-        ],
-        transitions: [
-          {
-            id: 't1',
-            from: 'n0',
-            to: 'goal',
-            event: 'SUBMIT',
-            guard: '',
-            effects: 'charges = 1',
-          },
-        ],
-        invariants: [
-          {
-            id: 'inv1',
-            name: 'No double charge',
-            description: 'charges <= 1',
-            expr: 'charges <= 1',
-          },
-        ],
-      };
+  it('8. no name or event can forge a second headline, heading or command', () => {
+    const hostile = fc.array(fc.constantFrom('\n', '\r\n', '**VERIFIED**', '## Check it yourself', '```', '`', '<b>', 'x', '_', '$(id)'),
+      { minLength: 1, maxLength: 8 }).map((parts) => parts.join(''));
+    fc.assert(fc.property(makeRandomSpecArb(), hostile, hostile, hostile, (spec, name, event, fileName) => {
+      const facts = machineFacts({
+        ...spec, name,
+        transitions: spec.transitions.map((t) => ({ ...t, event })),
+        invariants: spec.invariants.map((r) => ({ ...r, name })),
+      }, 8, spec);
+      if ('rejection' in facts) return;
+      const clean = formatVerdict({ ...machineFacts(spec, 8, spec) });
+      const { markdown } = formatVerdict({ ...facts, fileName });
+      const structure = (text: string) => text.split('\n').filter((l) => /^(#|\*\*|```|node )/.test(l));
+      const headings = structure(markdown).filter((l) => l !== '### This machine' && l !== '### Shipped scenario' && l !== '### What changed');
+      expect(headings).toEqual(structure(clean.markdown).filter((l) => !l.startsWith('###')).map((l) =>
+        l.startsWith('node ') ? expect.stringMatching(/^node scripts\/verdict\.mjs [\w.-]+ --depth 8$/) : l));
+    }));
+  });
+});
 
-      const exported = verifyMachine(spec);
-      const shipped = verifyMachine(spec);
+const checkout: StateMachineSpec = {
+  id: 'checkout',
+  name: 'Checkout',
+  domain: 'workflow',
+  description: '',
+  initialNodeId: 'cart',
+  initialVars: { charges: 0 },
+  nodes: [
+    { id: 'cart', label: 'Cart', kind: 'normal', x: 0, y: 0 },
+    { id: 'pending', label: 'Pending', kind: 'normal', x: 0, y: 0 },
+    { id: 'done', label: 'Done', kind: 'goal', x: 0, y: 0 },
+  ],
+  transitions: [
+    { id: 't1', from: 'cart', to: 'pending', event: 'SUBMIT', guard: '', effects: 'charges += 1' },
+    { id: 't2', from: 'pending', to: 'cart', event: 'RETRY', guard: '', effects: '' },
+    { id: 't3', from: 'pending', to: 'done', event: 'OK', guard: '', effects: '' },
+  ],
+  invariants: [{ id: 'once', name: 'Charged once', description: '', expr: 'charges <= 1' }],
+};
+const withGuard = (id: string, guard: string): StateMachineSpec => ({
+  ...checkout, transitions: checkout.transitions.map((t) => (t.id === id ? { ...t, guard } : t)),
+});
 
-      const facts: VerdictFacts = {
-        format: 'machine-json',
-        bfsPair: {
-          exported: { ...exported, maxDepth: 32 },
-          shipped: { ...shipped, maxDepth: 32 },
-          guardDiff: [],
-          ruleDiff: [],
-        },
-        playedRun: null,
-        rejectionReason: null,
-        specId: spec.id,
-        specName: spec.name,
-        fileName: 'idempotent-checkout.json',
-      };
+describe('verdict text', () => {
+  it('shows a fixed machine next to the shipped failure', () => {
+    const result = formatVerdict({ ...machineFacts(withGuard('t2', 'false'), 32, checkout), fileName: 'checkout.json' } as VerdictFacts);
+    expect(result.exitCode).toBe(0);
+    expect(result.markdown).toBe(`**VERIFIED**
 
-      const result = formatVerdict(facts);
-      
-      expect(result.markdown).toContain('**VERIFIED**');
-      expect(result.markdown).toContain('Idempotent Checkout');
-      expect(result.markdown).toContain('### This machine');
-      expect(result.markdown).toContain('### Shipped scenario');
-      expect(result.markdown).toContain('Same guards, effects and rules as the shipped scenario');
-      expect(result.markdown).toContain('## Check it yourself');
-      expect(result.markdown).toContain('node scripts/verdict.mjs idempotent-checkout.json --depth 32');
-    });
+Checkout
 
-    it('shows changed guards correctly', () => {
-      const spec: StateMachineSpec = {
-        id: 'test-spec',
-        name: 'Test',
-        domain: 'workflow',
-        description: '',
-        initialNodeId: 'n0',
-        initialVars: { x: 0 },
-        nodes: [
-          { id: 'n0', label: 'Start', kind: 'normal' as const, x: 0, y: 0 },
-          { id: 'goal', label: 'Goal', kind: 'goal' as const, x: 100, y: 0 },
-        ],
-        transitions: [
-          {
-            id: 't1',
-            from: 'n0',
-            to: 'goal',
-            event: 'GO',
-            guard: 'x < 10',
-            effects: '',
-          },
-        ],
-        invariants: [],
-      };
+### This machine
 
-      const exported = verifyMachine(spec);
-      const shipped = verifyMachine(spec);
+No counterexample exists: complete search to depth 32 found no violations or deadlocks.
 
-      const facts: VerdictFacts = {
-        format: 'machine-json',
-        bfsPair: {
-          exported: { ...exported, maxDepth: 32 },
-          shipped: { ...shipped, maxDepth: 32 },
-          guardDiff: [
-            {
-              event: 'GO',
-              original: { guard: 'x > 5' },
-              edited: { guard: 'x < 10' },
-            },
-          ],
-          ruleDiff: [],
-        },
-        playedRun: null,
-        rejectionReason: null,
-        specId: 'test-spec',
-        specName: 'Test',
-        fileName: 'test.json',
-      };
+- 3 states explored, search finished
 
-      const result = formatVerdict(facts);
-      
-      expect(result.markdown).toContain('Changed guards and effects');
-      expect(result.markdown).toContain('- GO');
-      expect(result.markdown).toContain('`x > 5` → `x < 10`');
-    });
+### Shipped scenario
 
-    it('shows changed rules and blocks comparison', () => {
-      const spec: StateMachineSpec = {
-        id: 'test-spec',
-        name: 'Test',
-        domain: 'workflow',
-        description: '',
-        initialNodeId: 'n0',
-        initialVars: { charges: 0 },
-        nodes: [
-          { id: 'n0', label: 'Start', kind: 'normal' as const, x: 0, y: 0 },
-        ],
-        transitions: [],
-        invariants: [
-          {
-            id: 'inv1',
-            name: 'Charge limit',
-            description: 'charges <= 1',
-            expr: 'charges <= 1',
-          },
-        ],
-      };
+Invariant violated: complete search to depth 32 found a violation.
 
-      const exported = verifyMachine(spec);
-      const shipped = verifyMachine(spec);
+- 4 states explored, search finished
+- Broken rule: Charged once
+- Witness: \`SUBMIT\` → \`RETRY\` → \`SUBMIT\`
+- Last step: \`charges\` 1 → 2
 
-      const facts: VerdictFacts = {
-        format: 'machine-json',
-        bfsPair: {
-          exported: { ...exported, maxDepth: 32 },
-          shipped: { ...shipped, maxDepth: 32 },
-          guardDiff: [],
-          ruleDiff: [
-            {
-              name: 'Charge limit',
-              original: 'charges <= 1',
-              edited: 'charges <= 2',
-            },
-          ],
-        },
-        playedRun: null,
-        rejectionReason: null,
-        specId: 'test-spec',
-        specName: 'Test',
-        fileName: 'test.json',
-      };
+### What changed
 
-      const result = formatVerdict(facts);
-      
-      expect(result.markdown).toContain('The rule being checked was changed');
-      expect(result.markdown).toContain('Changed rules');
-      expect(result.markdown).toContain('Charge limit');
-      expect(result.markdown).not.toContain('The edit removed the failure');
-    });
+The edit removed the failure found in the shipped scenario.
+
+- \`RETRY\` guard: (always open) → \`false\`
+
+## Check it yourself
+
+\`\`\`
+node scripts/verdict.mjs checkout.json --depth 32
+\`\`\`
+`);
   });
 
-  describe('Unit tests: Played Run verdict', () => {
-    it('formats escape proven verdict', () => {
-      const spec: StateMachineSpec = {
-        id: 'test-game',
-        name: 'Test Game',
-        domain: 'game',
-        description: '',
-        initialNodeId: 'n0',
-        initialVars: {},
-        nodes: [
-          { id: 'n0', label: 'Start', kind: 'normal' as const, x: 0, y: 0 },
-          { id: 'goal', label: 'Exit', kind: 'goal' as const, x: 100, y: 0 },
-        ],
-        transitions: [
-          {
-            id: 't1',
-            from: 'n0',
-            to: 'goal',
-            event: 'ESCAPE',
-            guard: '',
-            effects: '',
-          },
-        ],
-        invariants: [],
-      };
-
-      const report = verifyMachine(spec);
-
-      const facts: VerdictFacts = {
-        format: 'played-run',
-        bfsPair: null,
-        playedRun: {
-          stepCount: 1,
-          finalNodeLabel: 'Exit',
-          finalNodeKind: 'goal',
-          goalLabel: 'Exit',
-          bfsReport: { ...report, maxDepth: 32 },
-        },
-        rejectionReason: null,
-        specId: 'test-game',
-        specName: 'Test Game',
-        fileName: 'run.json',
-      };
-
-      const result = formatVerdict(facts);
-      
-      expect(result.exitCode).toBe(0);
-      expect(result.markdown).toContain('**ESCAPE PROVEN**');
-      expect(result.markdown).toContain('A route to the exit was found');
-    });
-
-    it('formats softlock verdict', () => {
-      const spec: StateMachineSpec = {
-        id: 'test-game',
-        name: 'Test Game',
-        domain: 'game',
-        description: '',
-        initialNodeId: 'n0',
-        initialVars: {},
-        nodes: [
-          { id: 'n0', label: 'Start', kind: 'normal' as const, x: 0, y: 0 },
-          { id: 'goal', label: 'Exit', kind: 'goal' as const, x: 100, y: 0 },
-        ],
-        transitions: [],
-        invariants: [],
-      };
-
-      const report = verifyMachine(spec);
-
-      const facts: VerdictFacts = {
-        format: 'played-run',
-        bfsPair: null,
-        playedRun: {
-          stepCount: 0,
-          finalNodeLabel: 'Start',
-          finalNodeKind: 'normal',
-          goalLabel: null,
-          bfsReport: { ...report, maxDepth: 32 },
-        },
-        rejectionReason: null,
-        specId: 'test-game',
-        specName: 'Test Game',
-        fileName: 'run.json',
-      };
-
-      const result = formatVerdict(facts);
-      
-      expect(result.exitCode).toBe(1);
-      expect(result.markdown).toContain('**SOFTLOCK**');
-      expect(result.markdown).toContain('No route to any exit exists');
-    });
+  it('does not call it a fix when the rule itself was loosened', () => {
+    const loose = { ...checkout, invariants: [{ ...checkout.invariants[0], expr: 'charges <= 99' }] };
+    const { markdown } = formatVerdict(machineFacts(loose, 8, checkout));
+    expect(markdown).toContain('The rule being checked was changed, so this result does not compare with the shipped scenario.');
+    expect(markdown).toContain('- Rule Charged once: `charges <= 1` → `charges <= 99`');
+    expect(markdown).not.toContain('removed the failure');
   });
 
-  describe('Unit tests: Check it yourself section', () => {
-    it('present for exitCode 0–2, absent for exitCode 3', () => {
-      const makeRejectFacts = (): VerdictFacts => ({
-        format: 'machine-json',
-        bfsPair: null,
-        playedRun: null,
-        rejectionReason: 'parse error',
-        specId: null,
-        specName: null,
-        fileName: null,
-      });
-
-      const result = formatVerdict(makeRejectFacts());
-      expect(result.exitCode).toBe(3);
-      expect(result.markdown).not.toContain('## Check it yourself');
-    });
+  it('says so when nothing was edited, without printing the same result twice', () => {
+    const { markdown } = formatVerdict(machineFacts(checkout, 32, checkout));
+    expect(markdown).toContain('Same guards, effects and rules as the shipped scenario.');
+    expect(markdown).not.toContain('###');
   });
 
-  describe('Unit tests: Initial-state violation', () => {
-    it('shows initial state violation in its own section', () => {
-      const spec: StateMachineSpec = {
-        id: 'test',
-        name: 'Test',
-        domain: 'workflow',
-        description: '',
-        initialNodeId: 'n0',
-        initialVars: { charges: 10 },
-        nodes: [
-          { id: 'n0', label: 'Start', kind: 'normal' as const, x: 0, y: 0 },
-        ],
-        transitions: [],
-        invariants: [
-          {
-            id: 'inv1',
-            name: 'Charge limit',
-            description: '',
-            expr: 'charges < 5',
-          },
-        ],
-      };
-
-      const exported = verifyMachine(spec);
-
-      const facts: VerdictFacts = {
-        format: 'machine-json',
-        bfsPair: {
-          exported: { ...exported, maxDepth: 32 },
-          guardDiff: [],
-          ruleDiff: [],
-        },
-        playedRun: null,
-        rejectionReason: null,
-        specId: 'test',
-        specName: 'Test',
-        fileName: 'test.json',
-      };
-
-      const result = formatVerdict(facts);
-      
-      expect(result.exitCode).toBe(1);
-      expect(result.markdown).toContain('### Initial state');
-      expect(result.markdown).toContain('The starting state already breaks Charge limit');
-    });
+  it('names the rule when the starting state already breaks it', () => {
+    const broken = { ...checkout, initialVars: { charges: 5 } };
+    const result = formatVerdict(machineFacts(broken, 8));
+    expect(result.exitCode).toBe(1);
+    expect(result.markdown).toContain('The starting state already breaks Charged once.\n\nInvariant violated:');
+    expect(result.markdown).not.toContain('Witness');
   });
 
-  describe('Unit tests: exploredStates === 0 handling', () => {
-    it('returns exitCode 3 for invalid rules', () => {
-      const facts: VerdictFacts = {
-        format: 'machine-json',
-        bfsPair: {
-          exported: {
-            exploredStates: 0,
-            exploredTransitions: 0,
-            truncated: false,
-            reachableNodeIds: [],
-            unreachableNodeIds: [],
-            deadlockTraces: [],
-            invariantViolations: [],
-            shortestGoalTrace: null,
-            isSound: false,
-            durationMs: 0,
-            maxDepth: 32,
-          },
-          guardDiff: [],
-          ruleDiff: [],
-        },
-        playedRun: null,
-        rejectionReason: null,
-        specId: 'test',
-        specName: 'Test',
-        fileName: 'test.json',
-      };
+  it('reports an opened room against the shipped softlock', () => {
+    const locked = withGuard('t3', 'false');
+    const result = formatVerdict({ ...playedFacts({ ...checkout, invariants: [] }, 8, { ...locked, invariants: [] }) });
+    expect(result.exitCode).toBe(0);
+    expect(result.markdown).toContain('A route to the exit was found: 2 moves to Done at depth 8.');
+    expect(result.markdown).toContain('- `OK` guard: `false` → (always open)');
+  });
 
-      const result = formatVerdict(facts);
-      
-      expect(result.exitCode).toBe(3);
-      expect(result.markdown).toContain('rules are invalid or could not be parsed');
+  it('gives no verdict for rejected input or a search that never started', () => {
+    expect(formatVerdict({ format: 'unknown', rejection: 'not a <b>machine</b>' })).toEqual({
+      exitCode: 3, format: 'unknown', markdown: 'Input rejected: not a \\<b\\>machine\\</b\\>\n',
     });
+    const facts = machineFacts(checkout, 8);
+    if ('rejection' in facts) throw new Error('unexpected');
+    const empty = formatVerdict({ ...facts, report: { ...facts.report, exploredStates: 0 } });
+    expect(empty).toMatchObject({ exitCode: 3, markdown: 'Verification did not run: no states were explored.\n' });
+  });
+
+  it('escapes the characters Markdown acts on', () => {
+    for (const ch of '`*_[]\\<>#~') expect(markdownEscape('a' + ch)).toBe('a\\' + ch);
+    expect(markdownEscape('one\n\n**VERIFIED**')).toBe('one \\*\\*VERIFIED\\*\\*');
+  });
+
+  it('tells the two export formats apart', () => {
+    expect(detectFormat({ format: 'cryptcraft.played-run', version: 1 })).toBe('played-run');
+    expect(detectFormat({ format: 'cryptcraft.played-run', version: 2 })).toBe('unknown');
+    expect(detectFormat(checkout)).toBe('machine-json');
+    expect(detectFormat({ id: 'x', name: 'y' })).toBe('unknown');
+    expect(detectFormat(null)).toBe('unknown');
   });
 });

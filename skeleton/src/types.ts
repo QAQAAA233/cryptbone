@@ -83,52 +83,51 @@ export interface VerificationReport {
 
 export type VerdictFormat = 'machine-json' | 'played-run' | 'unknown';
 
-export interface BfsPair {
-  /** BFS result for the spec as found in the artefact. Always present when no rejection. */
-  exported: VerificationReport & { maxDepth: number };
-  /** BFS result for the matching built-in preset. Present only for Machine_JSON with a preset match. */
-  shipped?: VerificationReport & { maxDepth: number };
-  /** Set of transitions whose guard or effects differ from the preset. Empty when shipped is absent. */
-  guardDiff: Array<{ event: string; original: { guard?: string; effects?: string }; edited: { guard?: string; effects?: string } }>;
-  /** Set of invariant rules whose expression differs from the preset. Empty when shipped is absent. */
+/** A search result together with the depth it was run at. No verdict is written without that depth. */
+export type CheckedReport = VerificationReport & { maxDepth: number };
+
+/** What separates an edited machine from the scenario that ships with the app. */
+export interface SpecDiff {
+  /** Guards or effects that differ, one entry per transition. */
+  guardDiff: Array<{
+    event: string;
+    original: { guard: string; effects: string };
+    edited: { guard: string; effects: string };
+  }>;
+  /** Invariants whose expression differs. Changing one means the two results answer different questions. */
   ruleDiff: Array<{ name: string; original: string; edited: string }>;
 }
 
-export interface PlayedRunFacts {
-  /** Number of steps in the played history (steps.length from the artefact). */
-  stepCount: number;
-  /** Label of the final node. */
-  finalNodeLabel: string;
-  /** Kind of the final node. */
-  finalNodeKind: 'goal' | 'hazard' | 'normal';
-  /** Label of the goal node reached (non-null only if reachable). */
-  goalLabel: string | null;
-  /** Live BFS report from verifyMachine called by the adapter. */
-  bfsReport: VerificationReport & { maxDepth: number };
+export interface ShippedComparison extends SpecDiff {
+  report: CheckedReport;
 }
 
-export interface VerdictFacts {
-  format: VerdictFormat;
-  /** Populated for Machine_JSON artefacts. Null when rejected or Played_Run. */
-  bfsPair: BfsPair | null;
-  /** Populated for Played_Run artefacts when replay succeeded. Null otherwise. */
-  playedRun: PlayedRunFacts | null;
-  /** Set when the adapter rejected the input before any BFS ran. Null otherwise. */
-  rejectionReason: string | null;
-  /** Spec id, used to build the "Check it yourself" CLI command. */
-  specId: string | null;
-  /** Human-readable name of the spec, used for the verdict title. */
-  specName: string | null;
-  /**
-   * Base file name (no directory path) under which the artefact is saved or
-   * downloaded. The CLI passes the real base name from argv; the apps pass the
-   * name they would use for the download (e.g. idempotent-checkout.json or
-   * cryptcraft-run-2.json). Used to build the "Check it yourself" command.
-   */
-  fileName: string | null;
-}
+/** Facts for one artefact, prepared by an app adapter. The formatter never reads files or runs a search. */
+export type VerdictFacts =
+  | { format: VerdictFormat; rejection: string }
+  | {
+      format: 'machine-json';
+      name: string;
+      /** Name the artefact is saved under, without a directory. Null when there is no file. */
+      fileName: string | null;
+      report: CheckedReport;
+      shipped: ShippedComparison | null;
+    }
+  | {
+      format: 'played-run';
+      name: string;
+      fileName: string | null;
+      /** Moves in the recorded run, after the adapter replayed every one of them. */
+      stepCount: number;
+      finalNode: { label: string; kind: NodeKind };
+      /** Label of the goal room the shortest route ends in. Null when no route was found. */
+      goalLabel: string | null;
+      report: CheckedReport;
+      shipped: ShippedComparison | null;
+    };
 
 export interface VerdictResult {
+  /** 0 passed, 1 counterexample or softlock, 2 search stopped early, 3 input rejected. */
   exitCode: 0 | 1 | 2 | 3;
   markdown: string;
   format: VerdictFormat;
