@@ -4,13 +4,14 @@
 
 The portable-verdict feature adds a single authoritative text verdict to every verification artefact CryptBone produces. A pure formatter function in `skeleton/src/verdict.ts` accepts pre-computed facts and returns a Markdown string plus an exit code. All consumers — CLI, apps, MCP — call the same formatter, so identical input always produces identical output.
 
-The feature introduces four new files and modifies two existing ones:
+The feature introduces these files:
 
 | New file | Role |
 |---|---|
 | `skeleton/src/verdict.ts` | Verdict_Formatter — pure, no I/O |
 | `app-1-wraithtrace/src/verdict-adapter.ts` | WraithTrace_Adapter |
 | `app-2-cryptcraft/src/verdict-adapter.ts` | CryptCraft_Adapter |
+| `mcp-server/src/evidence.ts` | `verdictForFile(raw, options)`: detects the format, calls the adapter and the formatter. The CLI and the MCP tool both go through it. |
 | `scripts/verdict.mjs` | CLI |
 | `skeleton/tests/verdict.pbt.test.ts` | PBT suite |
 
@@ -239,11 +240,11 @@ Added to `mcp-server/src/index.ts` as a fifth entry in `TOOLS`. Input schema: `{
 
 ### UI additions
 
-**ExportModal** (`app-1-wraithtrace/src/components/ExportModal.tsx`): adds a fourth tab `'verdict'`. When selected, calls `buildMachineJsonFacts(serializeSpec(spec), maxDepth)` — the WraithTrace adapter, not the formatter directly — so that preset matching is performed and the output is byte-for-byte identical to what the CLI and MCP produce for the same file. The adapter is called with `fileName` set to the same base name used for the Machine JSON download (e.g. `idempotent-checkout.json`). Tab label carries a colour indicator derived from `exitCode` (green/red/amber/none). Copy and Download work the same as other tabs; download filename ends with `.verdict.md`.
+**ExportModal** (`app-1-wraithtrace/src/components/ExportModal.tsx`): a "Verdict" tab, first in the row and open by default. It passes `serializeSpec(spec)`, the current depth and the Machine JSON download name to `buildMachineJsonFacts`, so the text is byte for byte what the CLI prints for the downloaded file. The tab carries a "pass", "fail" or "not finished" label. Copy and Download work as on the other tabs; the download name ends in `.verdict.md`.
 
-**LevelStudio** (`app-2-cryptcraft/src/components/LevelStudio.tsx`): adds a "Copy Verdict" button next to "Download Current Run Evidence", enabled whenever `canDownloadEvidence` is true. Calls `buildPlayedRunFacts` from the CryptCraft_Adapter with `fileName` set to the name used for the played-run download (e.g. `cryptcraft-run-2.json`), then calls `formatVerdict`, then `navigator.clipboard.writeText`. Displays an inline `<p role="status">` feedback message on clipboard failure. Shows a brief label adjacent to the button: "✓ Escape Proven" / "✗ Softlock" / "~ Search Not Finished" / nothing, derived from `exitCode`.
+**LevelStudio** (`app-2-cryptcraft/src/components/LevelStudio.tsx`): a "Copy Verdict" button next to "Download Run". `App.tsx` builds the run file once; the download writes those bytes and the verdict is made from them with `buildPlayedRunFacts` and `formatVerdict`. The button carries an "escape proven", "softlock" or "not finished" label. Status text below it confirms the copy, or points to the CLI when the browser blocks the clipboard.
 
-Both UI additions use only existing `cb-` CSS classes and add no new CSS rules.
+Both use the shared `cb-` components. CryptCraft adds one layout rule that puts the two buttons side by side.
 
 ## Data Models
 
@@ -355,6 +356,9 @@ Tasks 1 and 2 were built once from the original design. Reading that code turned
 | Only guards and effects were compared. Loosening `charges <= 1` to `charges <= 99` would have read as a fix. | `ruleDiff`, and a fixed sentence that refuses the comparison. |
 | The first formatter only said "the edit removed the failure" when nothing had been edited. | The outcome is written only when something was edited and the shipped scenario fails. |
 | Escaping was specified for six characters and left line breaks alone, so a machine named `x\n\n**VERIFIED**` could write its own headline. | One line per name, ten characters, code spans for events, and Property 8. |
+| The first WraithTrace adapter compared the edited machine with the importer's copy of itself, so nothing ever counted as changed. | It compares with the shipped scenario, and the test checks the sentence a reader sees. |
+| The CLI and the MCP tool each had their own format detection and error text. | `verdictForFile` in `mcp-server/src/evidence.ts`. |
+| Each adapter validated files its own way, and an entry of `null` crashed both. | `parseUntrustedSpec` in the skeleton checks structure, references and every rule. The MCP tools use it too. |
 | `VerdictFacts` had nine nullable fields that could contradict each other. | A union with one shape per case. |
 
 ### Property 8: Text from a file cannot forge a verdict

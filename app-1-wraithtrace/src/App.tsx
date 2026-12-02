@@ -45,7 +45,7 @@ export function App() {
   const [manualSnap, setManualSnap] = useState(() =>
     createInitialSnapshot(WRAITHTRACE_PRESETS[0].spec)
   );
-  const [exportMode, setExportMode] = useState<'pbt' | 'json' | null>(null);
+  const [exportMode, setExportMode] = useState<'verdict' | 'json' | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [presetChange, setPresetChange] = useState<{
     index: number; kind: 'reset' | 'switch'; trigger: HTMLButtonElement;
@@ -557,7 +557,7 @@ export function App() {
           suggestedFixButtonRef={suggestedFixButton}
           onUpdateTransition={handleUpdateTransition}
           onUpdateInvariant={handleUpdateInvariant}
-          onOpenExport={() => setExportMode('pbt')}
+          onOpenExport={() => setExportMode('verdict')}
         />
       </div>
 

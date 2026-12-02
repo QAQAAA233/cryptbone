@@ -191,15 +191,15 @@ The portable-verdict feature adds a single, authoritative text verdict to every 
 
 #### Acceptance Criteria
 
-1. THE ExportModal SHALL add a "Verdict" tab alongside the existing "Vitest + fast-check PBT", "EARS Spec Draft (for Kiro)", and "Machine JSON" tabs.
+1. THE ExportModal SHALL add a "Verdict" tab as the first tab, opened by default from the main export button, next to the existing "Vitest + fast-check PBT", "EARS Spec Draft (for Kiro)" and "Machine JSON" tabs.
 
-2. WHEN the "Verdict" tab is selected, THE ExportModal SHALL call the Verdict_Formatter with `JSON.parse(serializeSpec(spec))` and the `maxDepth` prop already in scope, and SHALL display the `markdown` field of the returned `VerdictResult`.
+2. WHEN the "Verdict" tab is shown, THE ExportModal SHALL pass the exact Machine JSON its download button would write, and the `maxDepth` in scope, through the WraithTrace_Adapter and the Verdict_Formatter, and SHALL display the `markdown`.
 
-3. THE ExportModal SHALL annotate the "Verdict" tab label with an indicator derived from the `exitCode` of the last `VerdictResult`: a green indicator when `exitCode === 0`, a red indicator when `exitCode === 1`, an amber indicator when `exitCode === 2`, and no indicator when `exitCode === 3`.
+3. THE "Verdict" tab SHALL carry a label derived from the `exitCode` of the current verdict: "pass" (green) for `0`, "fail" (red) for `1`, "not finished" (amber) for `2`, and no label for `3`.
 
 4. THE ExportModal SHALL use only existing `cb-` CSS classes for any new elements; no new CSS rules SHALL be introduced.
 
-5. WHEN the "Copy Code" button is clicked on the Verdict tab, THE ExportModal SHALL write the verdict `markdown` string to the clipboard via `navigator.clipboard.writeText`; IF the write fails, THE ExportModal SHALL display an inline `<p role="status">` feedback message using an existing `cb-` class, following the same error-reporting pattern as the other tabs.
+5. WHEN "Copy verdict" is clicked on the Verdict tab, THE ExportModal SHALL write the verdict `markdown` string to the clipboard via `navigator.clipboard.writeText`; IF the write fails, THE ExportModal SHALL display an inline `<p role="status">` feedback message using an existing `cb-` class, following the same error-reporting pattern as the other tabs.
 
 6. WHEN the "Download file" button is clicked on the Verdict tab, THE ExportModal SHALL download a `.md` file whose name is the `spec.id` lowercased, non-alphanumeric characters replaced with `-`, truncated to 56 characters, with leading and trailing `-` stripped, followed by `.verdict.md` (e.g. `idempotent-checkout.verdict.md`).
 
@@ -207,17 +207,17 @@ The portable-verdict feature adds a single, authoritative text verdict to every 
 
 ### Requirement 7: CryptCraft UI — Copy Verdict button
 
-**User Story:** As a CryptCraft player, I want a "Copy Verdict" button next to the "Download Current Run Evidence" button so that I can grab the verdict Markdown in one click without having to open a separate dialog.
+**User Story:** As a CryptCraft player, I want a "Copy Verdict" button next to the "Download Run" button so that I can grab the verdict Markdown in one click without having to open a separate dialog.
 
 #### Acceptance Criteria
 
-1. THE LevelStudio component SHALL add a "Copy Verdict" button that is rendered in the same enabled/disabled state as the "Download Current Run Evidence" button, using `canDownloadEvidence` as the controlling prop.
+1. THE LevelStudio component SHALL add a "Copy Verdict" button that is rendered in the same enabled/disabled state as the "Download Run" button, using `canDownloadEvidence` as the controlling prop.
 
-2. WHEN the "Copy Verdict" button is clicked, THE LevelStudio component SHALL call the Verdict_Formatter with the current `evidence` object (the same value passed to `onDownloadEvidence`) and SHALL write the returned `markdown` string to the clipboard via `navigator.clipboard.writeText`.
+2. WHEN the "Copy Verdict" button is clicked, THE LevelStudio component SHALL write to the clipboard the `markdown` that the CryptCraft_Adapter and the Verdict_Formatter produce from the exact JSON the "Download Run" button would write.
 
 3. IF the clipboard write fails, THE LevelStudio component SHALL display an inline `<p role="status">` feedback message using an existing `cb-` class inside the oracle card area, following the same error-reporting pattern as the WraithTrace export dialog.
 
-4. THE LevelStudio component SHALL display a brief label adjacent to the "Copy Verdict" button, derived by calling the Verdict_Formatter on the current `evidence` object whenever `canDownloadEvidence` is `true`: "✓ Escape Proven" when `exitCode === 0`, "✗ Softlock" when `exitCode === 1`, "~ Search Not Finished" when `exitCode === 2`, and no label when `exitCode === 3` or when `canDownloadEvidence` is `false`.
+4. THE "Copy Verdict" button SHALL carry a label derived from the `exitCode` of the current verdict: "escape proven" for `0`, "softlock" for `1`, "not finished" for `2`, and no label for `3` or while a rule is unfinished.
 
 5. THE LevelStudio component SHALL not add any new CSS rules; it SHALL use only existing `cb-` classes.
 

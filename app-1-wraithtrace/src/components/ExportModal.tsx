@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
+  formatVerdict,
   generateFastCheckSuite,
   generateKiroSpecMarkdown,
   getVerificationCoverage,
@@ -8,10 +9,12 @@ import {
   serializeSpec,
   type StateMachineSpec,
 } from '@cryptbone/core';
+import { buildMachineJsonFacts, machineFileStem } from '../verdict-adapter';
 
-type ExportFormat = 'pbt' | 'kiro' | 'json';
+export type ExportFormat = 'verdict' | 'json' | 'pbt' | 'kiro';
 
 const FILE_TYPES: Record<ExportFormat, { ext: string; mime: string }> = {
+  verdict: { ext: 'verdict.md', mime: 'text/markdown' },
   pbt: { ext: 'test.ts', mime: 'text/plain' },
   kiro: { ext: 'draft.md', mime: 'text/markdown' },
   json: { ext: 'json', mime: 'application/json' },
@@ -26,7 +29,7 @@ interface ExportModalProps {
   onClose: () => void;
 }
 
-export const ExportModal: React.FC<ExportModalProps> = ({ spec, initialFormat = 'pbt', localReport, maxDepth, onInspectCounterexample, onClose }) => {
+export const ExportModal: React.FC<ExportModalProps> = ({ spec, initialFormat = 'verdict', localReport, maxDepth, onInspectCounterexample, onClose }) => {
   const [format, setFormat] = useState<ExportFormat>(initialFormat);
   const [feedback, setFeedback] = useState('');
   const operation = useRef(0);
@@ -37,9 +40,14 @@ export const ExportModal: React.FC<ExportModalProps> = ({ spec, initialFormat = 
     setFeedback('');
   };
 
+  const stem = machineFileStem(spec.id);
+  const verdict = useMemo(
+    () => formatVerdict(buildMachineJsonFacts(serializeSpec(spec), { maxDepth, fileName: stem + '.json' })),
+    [spec, maxDepth, stem],
+  );
   const kiroSpec = generateKiroSpecMarkdown(spec);
   const content =
-    format === 'pbt'
+    format === 'verdict' ? verdict.markdown : format === 'pbt'
       ? generateFastCheckSuite(spec, maxDepth)
       : format === 'kiro'
         ? `${kiroSpec.requirementsMd}\n---\n\n${kiroSpec.designMd}\n---\n\n${kiroSpec.tasksMd}`
@@ -59,7 +67,6 @@ export const ExportModal: React.FC<ExportModalProps> = ({ spec, initialFormat = 
   const handleDownload = () => {
     ++operation.current;
     const { ext, mime } = FILE_TYPES[format];
-    const stem = spec.id.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 56).replace(/^-+|-+$/g, '') || 'machine';
     const link = document.createElement('a');
     let url: string | undefined;
     try {
@@ -94,12 +101,23 @@ export const ExportModal: React.FC<ExportModalProps> = ({ spec, initialFormat = 
     <div className="modal-backdrop" onClick={onClose}>
       <div className="cb-modal modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>Export Artifacts — {spec.name}</h3>
+          <h3>Export {spec.name}</h3>
           <button className="cb-btn cb-btn--ghost" onClick={onClose}>
             Close
           </button>
         </div>
         <div className="cb-tabs">
+          <button
+            className={`cb-tab ${format === 'verdict' ? 'active' : ''}`}
+            onClick={() => selectFormat('verdict')}
+          >
+            Verdict{' '}
+            {verdict.exitCode !== 3 && (
+              <span className={'cb-pill ' + ['cb-pill--ok', 'cb-pill--danger', 'cb-pill--warn'][verdict.exitCode]}>
+                {['pass', 'fail', 'not finished'][verdict.exitCode]}
+              </span>
+            )}
+          </button>
           <button
             className={`cb-tab ${format === 'pbt' ? 'active' : ''}`}
             onClick={() => selectFormat('pbt')}
@@ -119,6 +137,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({ spec, initialFormat = 
             Machine JSON
           </button>
         </div>
+        {format === 'verdict' && (
+          <p role="note">A summary to paste into a pull request. It is checked again from the Machine JSON, so
+            {' '}<code>scripts/verdict.mjs</code> prints the same text for the downloaded file.</p>
+        )}
         {format === 'kiro' && (
           <>
             <p role="note">Generated from this machine. Verification and Kiro use are not recorded by this export.</p>
@@ -146,7 +168,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ spec, initialFormat = 
         <p role="status">{feedback}</p>
         <div className="modal-footer">
           <button type="button" className="cb-btn" onClick={handleCopy}>
-            Copy Code
+            {format === 'verdict' ? 'Copy verdict' : 'Copy'}
           </button>
           <button type="button" className="cb-btn cb-btn--primary" onClick={handleDownload}>
             Download file

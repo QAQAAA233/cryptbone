@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   getVerificationCoverage,
   validateEffects,
   validateExpr,
   type StateMachineSpec,
+  type VerdictResult,
   type VerificationReport,
 } from '@cryptbone/core';
 import type { CryptLevel } from '../levels';
@@ -12,7 +13,8 @@ interface LevelStudioProps {
   spec: StateMachineSpec;
   level: CryptLevel;
   report: VerificationReport;
-  canDownloadEvidence: boolean;
+  /** Null while a rule is unfinished, because there is no run to report on. */
+  verdict: VerdictResult | null;
   ruleResetNotice: boolean;
   practicePaused: boolean;
   onDownloadEvidence: () => void;
@@ -26,7 +28,7 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
   spec,
   level,
   report,
-  canDownloadEvidence,
+  verdict,
   ruleResetNotice,
   practicePaused,
   onDownloadEvidence,
@@ -41,6 +43,18 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
     : coverage === 'partial' ? 'SEARCH LIMIT REACHED'
     : coverage === 'invalid' ? 'VERIFICATION NOT RUN'
     : 'SOFTLOCK DETECTED';
+
+  const [copyStatus, setCopyStatus] = useState('');
+  useEffect(() => setCopyStatus(''), [verdict]);
+  const copyVerdict = async () => {
+    if (!verdict) return;
+    try {
+      await navigator.clipboard.writeText(verdict.markdown);
+      setCopyStatus('Verdict copied. Paste it into a pull request or a chat.');
+    } catch {
+      setCopyStatus('This browser blocked the clipboard. Download the run and use scripts/verdict.mjs instead.');
+    }
+  };
 
   return (
     <aside className="cb-rail cb-rail--end">
@@ -75,14 +89,24 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
             {level.softlockShowcase.fixLabel}
           </button>
         )}
-        <button className="cb-btn cb-btn--ghost section-jump" type="button" onClick={onDownloadEvidence}
-          disabled={!canDownloadEvidence} aria-describedby="run-evidence-help">
-          Download Current Run Evidence
-        </button>
-        <p className="studio-navigation-help" id="run-evidence-help">
-          {canDownloadEvidence
-            ? 'JSON binds the current rules to actual moves. Oracle coverage is listed separately.'
-            : 'Fix unfinished rules before downloading run evidence.'}
+        <div className="evidence-actions">
+          <button className="cb-btn" type="button" onClick={copyVerdict} disabled={!verdict} aria-describedby="run-evidence-help">
+            Copy Verdict{' '}
+            {verdict && verdict.exitCode !== 3 && (
+              <span className={'cb-pill ' + ['cb-pill--ok', 'cb-pill--danger', 'cb-pill--warn'][verdict.exitCode]}>
+                {['escape proven', 'softlock', 'not finished'][verdict.exitCode]}
+              </span>
+            )}
+          </button>
+          <button className="cb-btn cb-btn--ghost" type="button" onClick={onDownloadEvidence}
+            disabled={!verdict} aria-describedby="run-evidence-help">
+            Download Run
+          </button>
+        </div>
+        <p className="studio-navigation-help" id="run-evidence-help" role="status">
+          {copyStatus || (verdict
+            ? 'The verdict is a short summary to share. The run file holds these rules and every move you played.'
+            : 'Finish the rule you are editing first.')}
         </p>
       </div>
 

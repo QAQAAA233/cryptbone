@@ -3,6 +3,7 @@ import {
   createInitialSnapshot,
   DEFAULT_VERIFICATION_DEPTH,
   VERIFICATION_DEPTH_CHOICES,
+  formatVerdict,
   getVerificationCoverage,
   getAvailableTransitions,
   stepMachine,
@@ -17,6 +18,7 @@ import { LevelStudio } from './components/LevelStudio';
 
 import { makeRunCheckpoint, persistBuiltInRunCheckpoint, restoreCampaignRun } from './run-checkpoint';
 import { classifyPracticeRuleEdit, makeRunEvidence, practiceRulesAreComplete } from './run-evidence';
+import { buildPlayedRunFacts } from './verdict-adapter';
 
 // Keep the personal campaign intact during an opt-in review.
 const inCleanReview = () => new URLSearchParams(window.location.search).has('fresh-review');
@@ -299,12 +301,21 @@ export function App() {
     () => makeRunEvidence(spec, history, isBuiltInRun ? 'built-in' : 'practice', { maxDepth, coverage }),
     [spec, history, isBuiltInRun, maxDepth, coverage],
   );
+  // The file people download and the verdict they copy come from the same bytes.
+  const evidenceFile = useMemo(() => evidence && {
+    name: 'cryptcraft-' + evidence.levelId + '-' + evidence.runKind + '.json',
+    json: JSON.stringify(evidence, null, 2) + '\n',
+  }, [evidence]);
+  const verdict = useMemo(
+    () => evidenceFile && formatVerdict(buildPlayedRunFacts(evidenceFile.json, { maxDepth, fileName: evidenceFile.name })),
+    [evidenceFile, maxDepth],
+  );
   const downloadEvidence = () => {
-    if (!evidence) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(evidence, null, 2) + '\n'], { type: 'application/json' }));
+    if (!evidenceFile) return;
+    const url = URL.createObjectURL(new Blob([evidenceFile.json], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'cryptcraft-' + evidence.levelId + '-' + evidence.runKind + '.json';
+    link.download = evidenceFile.name;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -465,7 +476,7 @@ export function App() {
           spec={spec}
           level={activeLevel}
           report={report}
-          canDownloadEvidence={evidence !== null}
+          verdict={verdict}
           ruleResetNotice={ruleResetNotice}
           practicePaused={!rulesValid && history.length > 1}
           onDownloadEvidence={downloadEvidence}

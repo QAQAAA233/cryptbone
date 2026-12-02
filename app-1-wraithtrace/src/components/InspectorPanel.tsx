@@ -177,7 +177,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           )}
 
           <button className="cb-btn cb-btn--block" onClick={onOpenExport}>
-            Export PBT Suite &amp; Kiro Spec
+            Export verdict, tests &amp; spec
           </button>
         </div>
       ) : (
