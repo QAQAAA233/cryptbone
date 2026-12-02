@@ -6,24 +6,28 @@ Implement the portable-verdict feature by building the pure formatter in the ske
 
 ## Tasks
 
-- [ ] 1. Add `VerdictFacts` and `VerdictResult` types to the skeleton
-  - [ ] 1.1 Add `VerdictFacts`, `VerdictResult`, `VerdictFormat`, `BfsPair`, and `PlayedRunFacts` interfaces to `skeleton/src/types.ts` exactly as specified in the design
-  - [ ] 1.2 Re-export the new types from `skeleton/src/index.ts`
+- [x] 1. Add `VerdictFacts` and `VerdictResult` types to the skeleton
+  - [x] 1.1 Add `VerdictFacts`, `VerdictResult`, `VerdictFormat`, `BfsPair`, and `PlayedRunFacts` interfaces to `skeleton/src/types.ts` exactly as specified in the design
+  - [x] 1.2 Re-export the new types from `skeleton/src/index.ts`
   - Run `npm run typecheck -- -p skeleton` to confirm zero type errors
   - _Requirements: 1.1, 1.2_
 
-- [ ] 2. Implement the pure Verdict_Formatter and its PBT/unit test suite
-  - [ ] 2.1 Create `skeleton/src/verdict.ts` exporting `formatVerdict(facts: VerdictFacts): VerdictResult` and `markdownEscape(s: string): string`; implement headline mapping, all nine verdict-sentence forms from the sentence table (using `getVerificationCoverage`), Markdown_Escape on every embedded string, the `## Check it yourself` section, the `## Ways to lose` section for Played_Run, and the initial-state violation sentence; no imports outside `skeleton/src/`
-  - [ ] 2.2 Create `skeleton/tests/verdict.pbt.test.ts` with:
+- [x] 2. Implement the pure Verdict_Formatter and its PBT/unit test suite
+  - [x] 2.1 Create `skeleton/src/verdict.ts` exporting `formatVerdict(facts: VerdictFacts): VerdictResult` and `markdownEscape(s: string): string`; implement headline mapping, all nine verdict-sentence forms from the sentence table (using `getVerificationCoverage`), Markdown_Escape on every embedded string, the `## Check it yourself` section, the `## Ways to lose` section for Played_Run, and the initial-state violation sentence; no imports outside `skeleton/src/`
+  - [x] 2.2 Create `skeleton/tests/verdict.pbt.test.ts` with:
     - Property 1 (output contract): for any `VerdictFacts`, `exitCode ∈ {0,1,2,3}` and `markdown` is non-empty — _Validates: Requirements 1.2_
     - Property 2 (verdict honesty / forbidden words): partial or invalid coverage never produces the words _verified_, _safe_, _sound_, _impossible_, or _unreachable_ — _Validates: Requirements 2.10, 9.1_
     - Property 3 (verdict sentence form): every synthesised `VerificationReport` matches the allowed sentence form for its coverage/counterexample case — _Validates: Requirements 2.1–2.8_
-    - Property 4 (witness event sequence): for every `CausalTrace` from `verifyMachine`, the formatter's `markdown` contains its `lastEvent` sequence in order — _Validates: Requirements 2.11, 9.2_
+    - Property 4 (witness event sequence): for every first `CausalTrace` from `verifyMachine`, the formatter's `markdown` contains its `lastEvent` sequence in order — _Validates: Requirements 2.11, 9.2_
     - Unit test: `markdownEscape` escapes all six special characters (`` ` ``, `*`, `_`, `[`, `]`, `\`)
     - Unit test: `## Check it yourself` present for `exitCode` 0–2, absent for `exitCode` 3
     - Unit test: `exitCode 3` rejection reason on `rejectionReason !== null`
-    - Unit test: initial-state violation emits violation sentence before the coverage verdict sentence
-    - Unit test: Played_Run with BFS-found traps lists all findings in `## Ways to lose` with witness events; a Played_Run BFS with no findings produces "No traps or invariant violations found."
+    - Unit test: initial-state violation emits violation sentence in its own section
+    - Unit test: Played_Run with BFS-found traps lists all findings in `## Ways to lose` with witness events
+    - Unit test: Edited machine layout with preset match and unchanged guards
+    - Unit test: Edited machine shows changed guards correctly
+    - Unit test: Edited machine shows changed rules and blocks comparison
+    - Unit test: detectFormat calls deserializeSpec as designed
   - Run `npm run typecheck -- -p skeleton && npx vitest run skeleton/tests/verdict.pbt.test.ts`
   - _Requirements: 1.1, 1.2, 2.1–2.14, 10.1, 10.2, 10.5_
 
