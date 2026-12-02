@@ -17,7 +17,7 @@ class Server(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*xs):pass
     def end_headers(self):
         # Mirror the exact owner preview entry headers to exercise its real navigation control.
-        role={'/':'portal','/cryptcraft/':'cryptcraft','/specterflow/':'specterflow'}.get(urlsplit(self.path).path)
+        role={'/':'portal','/cryptcraft/':'cryptcraft','/wraithtrace/':'wraithtrace'}.get(urlsplit(self.path).path)
         if role:
             self.send_header('X-CryptBone-Entry',role)
             self.send_header('X-CryptBone-Build',m['version'])
@@ -104,13 +104,13 @@ try:
         expect(B(re.compile('^ESCAPE_ARCH ->'))).to_have_count(0)
         capture('02-corrected-but-run-lost',field)
       checks['savedBuiltInUnchangedAfterRecovery']=saved(ck)==checkpoint
-      act(L('Back to CryptBone Portal'));act(L(re.compile('^Launch SpecterFlow')));p.wait_for_url(re.compile(r'/specterflow/'));heading('SpecterFlow')
+      act(L('Back to CryptBone Portal'));act(L(re.compile('^Launch WraithTrace')));p.wait_for_url(re.compile(r'/wraithtrace/'));heading('WraithTrace')
       act(B(re.compile('Invariant Violated')).first)
       act(B('|<'));act(B('Next'));act(B('Next'))
       trace=p.get_by_role('status',name='Trace position')
       expect(trace).to_contain_text('Step 2 / 3')
       act(B('Save replay position'))
-      sk='cryptbone.specterflow.replay.v1';bookmark=saved(sk);assert json.loads(bookmark)['step']==2
+      sk='cryptbone.wraithtrace.replay.v1';bookmark=saved(sk);assert json.loads(bookmark)['step']==2
       act(B('Export PBT Suite & Kiro Spec'));act(B('Machine JSON'))
       with p.expect_download() as right:act(B('Download file'))
       machine=right.value.path().read_bytes();assert len(json.loads(machine)['nodes'])>0
@@ -123,14 +123,14 @@ try:
       expect(submit).to_be_disabled()
       expect(trace).to_contain_text('Step 2 / 3')
       assert saved(sk)==bookmark
-      capture('03-wrong-file-keeps-specterflow',dlg)
-      picker.set_input_files({'name':'specterflow-machine.json','mimeType':'application/json','buffer':machine})
+      capture('03-wrong-file-keeps-wraithtrace',dlg)
+      picker.set_input_files({'name':'wraithtrace-machine.json','mimeType':'application/json','buffer':machine})
       expect(dlg).to_contain_text('This machine is already open. Your current trace is unchanged.')
       expect(submit).to_be_disabled()
       act(dlg.get_by_role('button',name='Cancel',exact=True))
       expect(trace).to_contain_text('Step 2 / 3')
       checks['wrongFileThenCorrectFileLeaveSpecterTraceAndSavedCheckpoint']=saved(sk)==bookmark
-      act(L('Back to CryptBone Portal'));p.wait_for_url(re.compile(r'/\?fresh-review=1#launch-specterflow$'));heading('CryptBone')
+      act(L('Back to CryptBone Portal'));p.wait_for_url(re.compile(r'/\?fresh-review=1#launch-wraithtrace$'));heading('CryptBone')
       fail_next_switch[0]=True
       launch=L(re.compile('^Launch CryptCraft'))
       act(launch)

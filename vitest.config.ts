@@ -10,7 +10,7 @@ export default defineConfig({
   test: {
     include: [
       'skeleton/tests/**/*.test.ts',
-      'app-1-specterflow/tests/**/*.test.ts',
+      'app-1-wraithtrace/tests/**/*.test.ts',
       'app-2-cryptcraft/tests/**/*.test.ts',
       'mcp-server/tests/**/*.test.ts',
     ],

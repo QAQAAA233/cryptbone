@@ -198,7 +198,7 @@
         </header>
 
         <section class="cards">
-          <article class="card cb-rise" data-cb-theme="specterflow">
+          <article class="card cb-rise" data-cb-theme="wraithtrace">
             <div class="card-head">
               <svg class="cb-sigil" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
                 <path d="M12 2.5a7.5 7.5 0 0 0-7.5 7.5v11l2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8V10A7.5 7.5 0 0 0 12 2.5z" />
@@ -208,12 +208,12 @@
               </svg>
               <div>
                 <span class="cb-badge">Application 1 // Engineering Workbench</span>
-                <h2>SpecterFlow</h2>
+                <h2>WraithTrace</h2>
               </div>
             </div>
             <p>Check that a retry does not count as a second charge.</p>
-            <a id="launch-specterflow" class="cta" href="./specterflow/" data-portal-target="specterflow" inert>Launch SpecterFlow -&gt;</a>
-            <ol class="guide" aria-label="SpecterFlow judge walkthrough">
+            <a id="launch-wraithtrace" class="cta" href="./wraithtrace/" data-portal-target="wraithtrace" inert>Launch WraithTrace -&gt;</a>
+            <ol class="guide" aria-label="WraithTrace judge walkthrough">
               <li>Open <strong>Idempotent Checkout Retry</strong> and press <strong>Replay Trace</strong>.
                 At step 3, look for <code>charges: 1 → 2</code> under Snapshot Vars.</li>
               <li>Press <strong>Apply Fix: Enforce Idempotency Key Guard</strong>.
@@ -252,13 +252,13 @@
             <div class="bone-node core">skeleton/<br />kernel · checker · UI tokens</div>
             <div class="bone-link">⟶</div>
             <div class="bone-branches">
-              <div class="bone-node" data-cb-theme="specterflow">app-1-specterflow/</div>
+              <div class="bone-node" data-cb-theme="wraithtrace">app-1-wraithtrace/</div>
               <div class="bone-node" data-cb-theme="cryptcraft">app-2-cryptcraft/</div>
               <div class="bone-node">mcp-server/</div>
             </div>
           </div>
           <strong>Shared Skeleton Architecture:</strong> <code>skeleton/</code> (pure TS kernel +
-          <code>fast-check</code> PBT) &rarr; <code>app-1-specterflow/</code> &amp;
+          <code>fast-check</code> PBT) &rarr; <code>app-1-wraithtrace/</code> &amp;
           <code>app-2-cryptcraft/</code> &amp; <code>mcp-server/</code> (stdio MCP tools for Kiro CLI
           &amp; IDE).
         </div>

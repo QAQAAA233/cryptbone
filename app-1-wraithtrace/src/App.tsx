@@ -12,7 +12,7 @@ import {
   type CausalTrace,
   type StateMachineSpec,
 } from '@cryptbone/core';
-import { SPECTERFLOW_PRESETS } from './presets';
+import { WRAITHTRACE_PRESETS } from './presets';
 import { GraphCanvas } from './components/GraphCanvas';
 import { InspectorPanel } from './components/InspectorPanel';
 import { ExportModal } from './components/ExportModal';
@@ -37,13 +37,13 @@ function revealFocus(element: HTMLElement | null) {
 export function App() {
   const [presetIdx, setPresetIdx] = useState(0);
   const [spec, setSpec] = useState<StateMachineSpec>(() =>
-    structuredClone(SPECTERFLOW_PRESETS[0].spec)
+    structuredClone(WRAITHTRACE_PRESETS[0].spec)
   );
   const [traceSelection, setTraceSelection] = useState<string | null>(null);
   const [position, setPosition] = useState<{scope: string; step: number} | null>(null);
   const [playing, setPlaying] = useState(false);
   const [manualSnap, setManualSnap] = useState(() =>
-    createInitialSnapshot(SPECTERFLOW_PRESETS[0].spec)
+    createInitialSnapshot(WRAITHTRACE_PRESETS[0].spec)
   );
   const [exportMode, setExportMode] = useState<'pbt' | 'json' | null>(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -69,7 +69,7 @@ export function App() {
   const [replayMessage, setReplayMessage] = useState(saved === null
     ? 'Saved position could not be read. Use Resume saved position to retry before saving.'
     : `Save a built-in trace position in ${replayScopeLabel()}.`);
-  const activePreset = SPECTERFLOW_PRESETS[presetIdx] ?? null;
+  const activePreset = WRAITHTRACE_PRESETS[presetIdx] ?? null;
   const model = useMemo(() => replayModelTag(spec), [spec]);
   const isBuiltIn = Boolean(activePreset && model === replayModelTag(activePreset.spec));
   // Replay tags intentionally ignore geometry. Leaving the editor must still protect the layout.
@@ -147,7 +147,7 @@ export function App() {
   }, [playing, traceStep, effectiveTrace, presetChange]);
 
   const handleSelectPreset = (idx: number) => {
-    const nextSpec = structuredClone(SPECTERFLOW_PRESETS[idx].spec);
+    const nextSpec = structuredClone(WRAITHTRACE_PRESETS[idx].spec);
     setPresetIdx(idx);
     setSpec(nextSpec);
     setTraceSelection(null);
@@ -287,7 +287,7 @@ export function App() {
     }
     try {
       const raw = replayStorage().getItem(REPLAY_STORAGE_KEY);
-      const restored = raw === null ? null : restoreReplayPoint(raw, SPECTERFLOW_PRESETS.map(p => p.spec));
+      const restored = raw === null ? null : restoreReplayPoint(raw, WRAITHTRACE_PRESETS.map(p => p.spec));
       rememberBookmark(raw);
       if (!restored) {
         setReplayMessage(raw === null ? `No saved position in ${replayScopeLabel()}. Nothing changed.`
@@ -300,7 +300,7 @@ export function App() {
           return;
         }
         const next = structuredClone(restored.spec);
-        setPresetIdx(SPECTERFLOW_PRESETS.findIndex(p => p.spec.id === next.id));
+        setPresetIdx(WRAITHTRACE_PRESETS.findIndex(p => p.spec.id === next.id));
         setSpec(next);
         setManualSnap(createInitialSnapshot(next));
       }
@@ -344,7 +344,7 @@ export function App() {
         <div className="cb-brand">
           <svg className="cb-sigil" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinejoin="round"><path d="M12 2.5a7.5 7.5 0 0 0-7.5 7.5v11l2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8V10A7.5 7.5 0 0 0 12 2.5z" /><circle cx="9.4" cy="10" r="1.3" fill="currentColor" stroke="none" /><circle cx="14.6" cy="10" r="1.3" fill="currentColor" stroke="none" /><path d="M10.4 13.8c1 .7 2.2.7 3.2 0" /></svg>
           <span className="cb-badge">CryptBone // App 1</span>
-          <h1 className="cb-title">SpecterFlow</h1>
+          <h1 className="cb-title">WraithTrace</h1>
           <span className="cb-tagline">Protocol &amp; Workflow Poltergeist Exorcist</span>
         </div>
         <div className="game-start">
@@ -400,7 +400,7 @@ export function App() {
         <aside className="cb-rail preset-sidebar">
           <div className="cb-label">Haunted Scenarios</div>
           <div className="cb-list">
-            {SPECTERFLOW_PRESETS.map((item, idx) => (
+            {WRAITHTRACE_PRESETS.map((item, idx) => (
               <button
                 key={item.spec.id}
                 className={`cb-item ${idx === presetIdx ? 'active' : ''}`}
@@ -566,7 +566,7 @@ export function App() {
           aria-describedby="preset-change-detail" onCancel={event => { event.preventDefault(); finishPresetChange(false); }}>
           <div className="modal-header"><h3 id="preset-change-title">{discardTitle}</h3></div>
           <p id="preset-change-detail">
-            {presetChange.kind === 'reset' ? 'Resetting this scenario' : 'Opening ' + SPECTERFLOW_PRESETS[presetChange.index].spec.name}
+            {presetChange.kind === 'reset' ? 'Resetting this scenario' : 'Opening ' + WRAITHTRACE_PRESETS[presetChange.index].spec.name}
             {' replaces the ' + editedParts + ' currently in the editor. Keep editing to export your Machine JSON first.'}
           </p>
           <div className="modal-footer">

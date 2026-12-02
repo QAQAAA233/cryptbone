@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { serializeSpec, type StateMachineSpec } from '@cryptbone/core';
-import { SPECTERFLOW_PRESETS } from '../presets';
+import { WRAITHTRACE_PRESETS } from '../presets';
 import { MAX_MACHINE_JSON_BYTES, readMachineJson, type MachineImport } from '../machine_import';
 
-const builtIns = SPECTERFLOW_PRESETS.map(p => p.spec);
+const builtIns = WRAITHTRACE_PRESETS.map(p => p.spec);
 
 async function readMachineFile(file: File): Promise<string> {
   const data = new Uint8Array(await file.arrayBuffer());
@@ -81,7 +81,7 @@ export function MachineImportDialog({ currentSpec, onClose, onConfirm }: {
     <dialog ref={dialog} className="cb-modal modal-card machine-import" aria-labelledby="machine-import-title"
       onCancel={e => { e.preventDefault(); onClose(); }}>
       <div className="modal-header"><h3 id="machine-import-title">Open machine JSON</h3></div>
-      <p>Choose a SpecterFlow export from a built-in scenario. Numerical and Boolean rule edits are supported. Files stay in this browser.</p>
+      <p>Choose a WraithTrace export from a built-in scenario. Numerical and Boolean rule edits are supported. Files stay in this browser.</p>
       <label className="machine-file-label">Choose Machine JSON
         <input type="file" accept=".json,application/json" autoFocus
           onChange={event => { void chooseFile(event.currentTarget.files?.[0]); }} />

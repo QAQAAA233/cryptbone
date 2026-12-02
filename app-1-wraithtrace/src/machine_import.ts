@@ -35,9 +35,9 @@ export function readMachineJson(raw: string, presets: readonly StateMachineSpec[
     return fail('Machine JSON must be 64 KB or smaller.');
   }
   const input: unknown = JSON.parse(raw);
-  if (!object(input)) return fail('Choose a Machine JSON file exported by SpecterFlow.');
+  if (!object(input)) return fail('Choose a Machine JSON file exported by WraithTrace.');
   const presetIdx = presets.findIndex(p => p.id === input.id);
-  if (presetIdx < 0) return fail('Only exported built-in SpecterFlow scenarios can be reopened.');
+  if (presetIdx < 0) return fail('Only exported built-in WraithTrace scenarios can be reopened.');
   const preset = presets[presetIdx];
   const spec = structuredClone(preset);
   const normalize = (value: unknown, originals: readonly object[], fn: (r: Shape, i: number) => Shape) => {
@@ -65,7 +65,7 @@ export function readMachineJson(raw: string, presets: readonly StateMachineSpec[
     const nextGuard = editable(row.guard, guard, 200);
     const nextEffects = editable(row.effects, effects, 400);
     if (!validateExpr(nextGuard ?? '').ok || !validateEffects(nextEffects ?? '').ok) {
-      return fail('A transition rule is not valid SpecterFlow syntax.');
+      return fail('A transition rule is not valid WraithTrace syntax.');
     }
     for (const statement of (nextEffects ?? '').split(/[;\n]+/).map(s => s.trim()).filter(Boolean)) {
       const name = /^[a-zA-Z_][a-zA-Z0-9_]*/.exec(statement)?.[0];
@@ -88,7 +88,7 @@ export function readMachineJson(raw: string, presets: readonly StateMachineSpec[
   });
   const invariants = normalize(input.invariants, preset.invariants, (row, i) => {
     const expr = editable(row.expr, preset.invariants[i].expr, 200);
-    if (!expr?.trim() || !validateExpr(expr).ok) return fail('An invariant is not valid SpecterFlow syntax.');
+    if (!expr?.trim() || !validateExpr(expr).ok) return fail('An invariant is not valid WraithTrace syntax.');
     spec.invariants[i].expr = expr;
     return { ...row, expr: preset.invariants[i].expr };
   });

@@ -134,7 +134,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ spec, initialFormat = 
                   Open counterexample at step 0
                 </button>
               )}
-              <p>SpecterFlow uses the shared local core here. This is not a Kiro run or a sign-off on the draft tasks.</p>
+              <p>WraithTrace uses the shared local core here. This is not a Kiro run or a sign-off on the draft tasks.</p>
             </details>
           </>
         )}

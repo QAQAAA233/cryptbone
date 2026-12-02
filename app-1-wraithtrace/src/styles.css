@@ -1,8 +1,8 @@
 /*
- * SpecterFlow theme: ectoplasm teal on moonlit slate.
+ * WraithTrace theme: ectoplasm teal on moonlit slate.
  * Layout, type, buttons, cards and the machine map all come from the skeleton
  * (skeleton/ui/crew.css); the palette is registered in skeleton/ui/themes.css and
- * chosen by data-cb-theme in index.html. This file only styles what exists in SpecterFlow alone.
+ * chosen by data-cb-theme in index.html. This file only styles what exists in WraithTrace alone.
  */
 
 /* Rail: scenarios on top, the hands-on sandbox pinned to the bottom. */

@@ -1,7 +1,7 @@
 {
-  "name": "@cryptbone/specterflow",
+  "name": "@cryptbone/wraithtrace",
   "version": "1.0.0",
-  "description": "SpecterFlow: Protocol & Workflow Poltergeist Exorcist built on @cryptbone/core.",
+  "description": "WraithTrace: Protocol & Workflow Poltergeist Exorcist built on @cryptbone/core.",
   "license": "MIT",
   "type": "module",
   "scripts": {

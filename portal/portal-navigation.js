@@ -16,7 +16,7 @@
   for (const link of document.querySelectorAll('a[data-portal-target][inert]')) link.removeAttribute('inert');
   // When the built-in return link takes a reviewer back to a demo card,
   // show that card and resume keyboard navigation at its launch control.
-  const returnAnchor = ['#launch-specterflow', '#launch-cryptcraft'].includes(location.hash)
+  const returnAnchor = ['#launch-wraithtrace', '#launch-cryptcraft'].includes(location.hash)
     ? document.getElementById(location.hash.slice(1)) : null;
   if (returnAnchor) {
     returnAnchor.focus({ preventScroll: true });
@@ -27,7 +27,7 @@
   if (location.hostname !== '127.0.0.1') return;
   const release = document.querySelector('meta[name="cryptbone-preview-build"]')?.content;
   if (!/^[a-f0-9]{16}$/.test(release ?? '')) return;
-  const routes = new Map([['portal', '/'], ['specterflow', '/specterflow/'], ['cryptcraft', '/cryptcraft/']]);
+  const routes = new Map([['portal', '/'], ['wraithtrace', '/wraithtrace/'], ['cryptcraft', '/cryptcraft/']]);
   const status = document.createElement('p');
   status.id = 'portal-navigation-status';
   status.dataset.portalStatus = '';

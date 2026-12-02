@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { replayTrace, verifyMachine } from '@cryptbone/core';
-import { SPECTERFLOW_PRESETS } from '../src/presets';
+import { WRAITHTRACE_PRESETS } from '../src/presets';
 import { makeReplayPoint, replayModelTag, restoreReplayPoint } from '../src/replay_checkpoint';
 
-const builtIns=SPECTERFLOW_PRESETS.map(p=>p.spec);
+const builtIns=WRAITHTRACE_PRESETS.map(p=>p.spec);
 const base=builtIns.find(s=>s.id==='clean-tcp-handshake')!;
 const trace=verifyMachine(base,{maxDepth:8}).shortestGoalTrace!;
 const frozen=makeReplayPoint(base,base,8,trace,1)!;
 
-describe('SpecterFlow local replay checkpoint',()=>{
+describe('WraithTrace local replay checkpoint',()=>{
   it('restores exactly step 1 via the real shared engine, not the terminal step',()=>{
     const result=restoreReplayPoint(frozen,builtIns);
     const replay=replayTrace(base,trace.frames.map(f=>f.lastTransitionId!));

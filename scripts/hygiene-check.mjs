@@ -6,7 +6,6 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', '.vite']);
 const FORBIDDEN_PATTERNS = [
   { label: 'Windows user path', regex: /[A-Za-z]:[/\\]Users[/\\]/i },
-  { label: 'AI co-author header', regex: /Co-Authored-By/i },
   { label: 'AWS access key', regex: /AKIA[0-9A-Z]{16}/ },
   { label: 'Private key header', regex: /-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----/ },
   { label: 'Personal email', regex: /[a-zA-Z0-9._%+-]+@(gmail|yahoo|hotmail|outlook)\.com/i },

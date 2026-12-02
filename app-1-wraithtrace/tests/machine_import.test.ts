@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { serializeSpec } from '@cryptbone/core';
-import { SPECTERFLOW_PRESETS } from '../src/presets';
+import { WRAITHTRACE_PRESETS } from '../src/presets';
 import { MAX_MACHINE_JSON_BYTES, readMachineJson } from '../src/machine_import';
 
-const presets = SPECTERFLOW_PRESETS.map(p => p.spec);
+const presets = WRAITHTRACE_PRESETS.map(p => p.spec);
 const read = (raw: string) => readMachineJson(raw, presets);
 const edited = () => structuredClone(presets[0]);
 describe('locally reopen an exported machine', () => {
@@ -30,7 +30,7 @@ describe('locally reopen an exported machine', () => {
   });
   it('rejects rules not supported by the original verifier', () => {
     const spec = edited(); spec.transitions[0].guard = 'charges ==';
-    expect(() => read(serializeSpec(spec))).toThrow('SpecterFlow syntax');
+    expect(() => read(serializeSpec(spec))).toThrow('WraithTrace syntax');
   });
   it('rejects undeclared effect targets rather than altering the original state map', () => {
     const spec = edited(); spec.transitions[0].effects = 'total = 1';

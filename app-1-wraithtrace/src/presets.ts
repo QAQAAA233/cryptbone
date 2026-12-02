@@ -12,7 +12,7 @@ export interface HauntedPreset {
   };
 }
 
-export const SPECTERFLOW_PRESETS: HauntedPreset[] = [
+export const WRAITHTRACE_PRESETS: HauntedPreset[] = [
   {
     spec: {
       id: 'idempotent-checkout',

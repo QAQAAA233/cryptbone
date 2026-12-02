@@ -3,7 +3,7 @@ import {
   type CausalTrace, type StateMachineSpec, type VerificationReport,
 } from '@cryptbone/core';
 
-export const REPLAY_STORAGE_KEY = 'cryptbone.specterflow.replay.v1';
+export const REPLAY_STORAGE_KEY = 'cryptbone.wraithtrace.replay.v1';
 const statuses = ['goal_reached', 'deadlock', 'invariant_violated'] as const;
 type WitnessStatus = typeof statuses[number];
 type Point = {

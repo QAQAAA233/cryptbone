@@ -59,14 +59,14 @@ async function main(args) {
     return;
   }
 
-  const { SPECTERFLOW_PRESETS } = await import('../app-1-specterflow/src/presets.ts');
+  const { WRAITHTRACE_PRESETS } = await import('../app-1-wraithtrace/src/presets.ts');
   const { verifyMachine } = await import('../skeleton/src/index.ts');
   const cases = [
     ['Verified Connection Lifecycle', true, 0],
     ['Idempotent Checkout Retry', false, 1],
   ];
   const request = (id, method, params) => ({ jsonrpc: '2.0', id, method, params });
-  const specs = cases.map(([name]) => SPECTERFLOW_PRESETS.find((entry) => entry.spec.name === name).spec);
+  const specs = cases.map(([name]) => WRAITHTRACE_PRESETS.find((entry) => entry.spec.name === name).spec);
   const messages = [
     request(1, 'initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'cryptbone-local-review', version: '1' } }),
     { jsonrpc: '2.0', method: 'notifications/initialized' },

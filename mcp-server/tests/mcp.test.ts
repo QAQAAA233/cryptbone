@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { SPECTERFLOW_PRESETS } from '../../app-1-specterflow/src/presets';
+import { WRAITHTRACE_PRESETS } from '../../app-1-wraithtrace/src/presets';
 
 function callMcpSequence(messages: Record<string, unknown>[]): Promise<Record<string, unknown>[]> {
   return new Promise((resolve, reject) => {
@@ -49,7 +49,7 @@ function callMcpSequence(messages: Record<string, unknown>[]): Promise<Record<st
 
 describe('@cryptbone/mcp Stdio Server', () => {
   it('initializes, lists tools, and verifies a haunted preset via JSON-RPC', async () => {
-    const specJson = JSON.stringify(SPECTERFLOW_PRESETS[0].spec);
+    const specJson = JSON.stringify(WRAITHTRACE_PRESETS[0].spec);
     const replies = await callMcpSequence([
       { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} },
       { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },

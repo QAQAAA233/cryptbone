@@ -36,7 +36,7 @@ fs.copyFileSync(path.join(PORTAL_DIR, 'portal-navigation.js'), path.join(OUT_DIR
 // The portal page is plain HTML, so it links the skeleton UI files directly.
 fs.cpSync(path.join(ROOT, 'skeleton', 'ui'), path.join(OUT_DIR, 'skeleton-ui'), { recursive: true, filter: src => !src.endsWith('.md') });
 
-runViteBuild('app-1-specterflow', 'specterflow');
+runViteBuild('app-1-wraithtrace', 'wraithtrace');
 runViteBuild('app-2-cryptcraft', 'cryptcraft');
 
 // Hash the static inputs before adding the shared version display to the entry HTML.
@@ -54,7 +54,7 @@ for (const filename of listFiles(OUT_DIR).sort()) {
 const version = hash.digest('hex').slice(0, 16);
 const portalIndex = path.join(OUT_DIR, 'index.html');
 fs.writeFileSync(portalIndex, fs.readFileSync(portalIndex, 'utf8').replaceAll('__CRYPTBONE_PREVIEW_BUILD__', version));
-for (const subdir of ['specterflow', 'cryptcraft']) addPortalReturn(path.join(OUT_DIR, subdir, 'index.html'), version, subdir);
+for (const subdir of ['wraithtrace', 'cryptcraft']) addPortalReturn(path.join(OUT_DIR, subdir, 'index.html'), version, subdir);
 const assets = Object.fromEntries(listFiles(OUT_DIR).sort().map(filename => [
   filename, createHash('sha256').update(fs.readFileSync(path.join(OUT_DIR, filename))).digest('hex'),
 ]));

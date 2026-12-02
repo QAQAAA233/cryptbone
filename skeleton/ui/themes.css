@@ -7,8 +7,8 @@
  * on each app card.
  */
 
-/* SpecterFlow: ectoplasm teal on moonlit slate. */
-[data-cb-theme='specterflow'] {
+/* WraithTrace: ectoplasm teal on moonlit slate. */
+[data-cb-theme='wraithtrace'] {
   --cb-accent: #5ef2c4;
   --cb-ok: #5ef2c4;
   --cb-danger: #ff4d6d;

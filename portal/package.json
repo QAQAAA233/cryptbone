@@ -1,7 +1,7 @@
 {
   "name": "@cryptbone/portal",
   "version": "1.0.0",
-  "description": "Zero-login unified static portal bundling CryptBone landing page, SpecterFlow, and CryptCraft.",
+  "description": "Zero-login unified static portal bundling CryptBone landing page, WraithTrace, and CryptCraft.",
   "license": "MIT",
   "type": "module",
   "scripts": {

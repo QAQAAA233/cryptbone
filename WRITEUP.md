@@ -14,12 +14,12 @@ We leaned into the theme: bugs are "ghosts" haunting a state space, the Softlock
 
 Both applications live in separate top-level directories and share `@cryptbone/core` (`skeleton/`):
 
-1. **SpecterFlow** (`app-1-specterflow/`) — a protocol verifier for engineers and students. It finds the shortest counterexample, replays it step by step with reload-safe checkpoints, lets you edit a guard and re-verify immediately, imports/exports portable Machine JSON, and exports a runnable `Vitest` + `fast-check` property-based test suite and an EARS spec draft.
+1. **WraithTrace** (`app-1-wraithtrace/`) — a protocol verifier for engineers and students. It finds the shortest counterexample, replays it step by step with reload-safe checkpoints, lets you edit a guard and re-verify immediately, imports/exports portable Machine JSON, and exports a runnable `Vitest` + `fast-check` property-based test suite and an EARS spec draft.
 2. **CryptCraft** (`app-2-cryptcraft/`) — a playable haunted escape-room game and live level-rule studio running on the exact same `stepMachine` loop. Its Live Softlock Oracle runs `verifyMachine` on every rule edit to prove winnability or expose traps, provides inline `Undo Last Move` softlock recovery, persists multi-chapter runs across browser restarts via verified transition replay, and exports played-run JSON evidence.
 
 ### Build Your Own App on the Skeleton
 
-Define a `StateMachineSpec` (nodes, guarded transitions, effects, and safety invariants), import `verifyMachine` and `stepMachine` from `@cryptbone/core` (`skeleton/src/`: 5 files, 798 LOC, zero runtime dependencies), and render the resulting graph, sandbox, or traces. SpecterFlow builds on `@cryptbone/core` in 9 source files (1,870 LOC), and CryptCraft builds on the exact same kernel in 8 source files (1,387 LOC).
+Define a `StateMachineSpec` (nodes, guarded transitions, effects, and safety invariants), import `verifyMachine` and `stepMachine` from `@cryptbone/core` (`skeleton/src/`: 5 files, 798 LOC, zero runtime dependencies), and render the resulting graph, sandbox, or traces. WraithTrace builds on `@cryptbone/core` in 9 source files (1,870 LOC), and CryptCraft builds on the exact same kernel in 8 source files (1,387 LOC).
 
 ## Kiro development
 

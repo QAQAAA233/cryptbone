@@ -85,7 +85,7 @@ def run(a):
                         p.wait_for_load_state('load')
                         q=snap(launch)
                         screen=q['top']>=8 and q['bottom']<=q['height']-8
-                        key='cryptcraft' if which=='CryptCraft' else 'specterflow'
+                        key='cryptcraft' if which=='CryptCraft' else 'wraithtrace'
                         ck(key+'_same_portal',q['hasFresh'] and q['horizontal']==0,q)
                         ck(key+'_context_restored',q['focus'] and screen and q['hash']=='#launch-'+key,q)
                         if mode=='keyboard':
@@ -115,14 +115,14 @@ def run(a):
                         expect(p.get_by_text('ESCAPED IN 2 MOVES!',exact=True)).to_be_visible()
                         ck('cryptcraft_reload_keeps_anonymous_run',True)
                         portal_return('CryptCraft')
-                        do(ln(re.compile('^Launch SpecterFlow')),True)
-                        p.wait_for_url(re.compile(r'/specterflow/.*fresh-review=1'))
-                        h1('SpecterFlow')
+                        do(ln(re.compile('^Launch WraithTrace')),True)
+                        p.wait_for_url(re.compile(r'/wraithtrace/.*fresh-review=1'))
+                        h1('WraithTrace')
                         expect(p.get_by_role('status',name='Trace position')).to_contain_text('Step 3 / 3')
                         do(bt(re.compile('^Apply Fix:')))
                         expect(p.locator('.status-badge')).to_have_text(re.compile('^PURIFIED.*0 Poltergeists'))
-                        ck('specterflow_actual_guard_fix',True)
-                        portal_return('SpecterFlow')
+                        ck('wraithtrace_actual_guard_fix',True)
+                        portal_return('WraithTrace')
                         ck('original_tab_not_modified',original.evaluate('()=>!localStorage.length && !sessionStorage.length'))
                     except Exception as e:
                         ck('flow_completed',False,str(e)[:650])

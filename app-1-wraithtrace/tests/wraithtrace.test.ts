@@ -4,11 +4,11 @@ import {
   generateKiroSpecMarkdown,
   verifyMachine,
 } from '@cryptbone/core';
-import { SPECTERFLOW_PRESETS } from '../src/presets';
+import { WRAITHTRACE_PRESETS } from '../src/presets';
 
-describe('SpecterFlow Presets & Exorcism Flow', () => {
+describe('WraithTrace Presets & Exorcism Flow', () => {
   it('detects real faults in haunted presets and confirms clean state after suggested fix', () => {
-    for (const preset of SPECTERFLOW_PRESETS) {
+    for (const preset of WRAITHTRACE_PRESETS) {
       const before = verifyMachine(preset.spec);
       if (preset.suggestedFix) {
         expect(before.isSound).toBe(false);
@@ -38,7 +38,7 @@ describe('SpecterFlow Presets & Exorcism Flow', () => {
   });
 
   it('exports valid PBT suite and EARS spec markdown for every preset', () => {
-    const first = SPECTERFLOW_PRESETS[0].spec;
+    const first = WRAITHTRACE_PRESETS[0].spec;
     const pbt = generateFastCheckSuite(first);
     expect(pbt).toContain('fc.assert');
     expect(pbt).toContain("from '@cryptbone/core'");

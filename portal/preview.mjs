@@ -6,7 +6,7 @@ import path from 'node:path';
 const DIST = path.join(import.meta.dirname, 'dist');
 const PORT = Number(process.env.PORT ?? 4173);
 
-const entryFiles = ['index.html', 'specterflow/index.html', 'cryptcraft/index.html'];
+const entryFiles = ['index.html', 'wraithtrace/index.html', 'cryptcraft/index.html'];
 const missingEntries = entryFiles.filter((name) => !fs.statSync(path.join(DIST, name), { throwIfNoEntry: false })?.isFile());
 if (missingEntries.length > 0) {
   console.error('CryptBone preview not started. Missing built pages: ' + missingEntries.join(', '));
@@ -30,10 +30,10 @@ try {
 }
 const version = validatedPreviewVersion;
 const ENTRY_KEYS = new Map([
-  ['/', 'portal'], ['/specterflow/', 'specterflow'], ['/cryptcraft/', 'cryptcraft'],
+  ['/', 'portal'], ['/wraithtrace/', 'wraithtrace'], ['/cryptcraft/', 'cryptcraft'],
 ]);
 const APP_ENTRY_REDIRECTS = new Map([
-  ['/specterflow', '/specterflow/'],
+  ['/wraithtrace', '/wraithtrace/'],
   ['/cryptcraft', '/cryptcraft/'],
 ]);
 

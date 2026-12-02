@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { generateKiroSpecMarkdown, verifyMachine } from '@cryptbone/core';
-import { SPECTERFLOW_PRESETS } from '../../app-1-specterflow/src/presets.ts';
+import { WRAITHTRACE_PRESETS } from '../../app-1-wraithtrace/src/presets.ts';
 
 describe('EARS export is a machine draft, not a verified or Kiro execution receipt', () => {
   it.each([
     ['Idempotent Checkout Retry', false, 1],
     ['Verified Connection Lifecycle', true, 0],
   ] as const)('keeps verification pending for %s', (name, isSound, violationCount) => {
-    const spec = SPECTERFLOW_PRESETS.find((preset) => preset.spec.name === name)!.spec;
+    const spec = WRAITHTRACE_PRESETS.find((preset) => preset.spec.name === name)!.spec;
     const result = verifyMachine(spec);
     expect(result.isSound).toBe(isSound);
     expect(result.invariantViolations).toHaveLength(violationCount);
