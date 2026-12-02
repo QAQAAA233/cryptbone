@@ -4,16 +4,18 @@ inclusion: always
 
 # Tech
 
-**Language / runtime**: TypeScript 5.7, Node 22+ (tested on 24/26 LTS). `"type": "module"` workspace.
+**Language / runtime**: TypeScript 5.7, Node 24 or newer. `"type": "module"` workspace.
 
 **Build**: Vite 6 for both apps. `portal/build.mjs` orchestrates a sequential build of both apps into `portal/dist/`. Each app has its own `vite.config.ts`.
 
 **Tests**: Vitest 2 (`vitest run` from workspace root). Test suites:
 - `skeleton/tests/core.pbt.test.ts` — fast-check PBT; covers expression purity, counterexample/replay reproducibility, serialization round-trips, BFS shortest-path optimality
+- `skeleton/tests/verdict.pbt.test.ts` — the correctness properties of the verdict, over random machines
 - `skeleton/tests/ears-draft.test.ts`
 - `app-1-wraithtrace/tests/` — `wraithtrace.test.ts`, `replay_checkpoint.test.ts`, `machine_import.test.ts`
-- `app-2-cryptcraft/tests/` — `cryptcraft.test.ts`, `current-oracle.test.ts`, `run-checkpoint.test.ts`, `run-evidence.test.ts`
-- `mcp-server/tests/mcp.test.ts`
+- `app-2-cryptcraft/tests/` — `cryptcraft.test.ts`, `current-oracle.test.ts`, `run-checkpoint.test.ts`, `run-evidence.test.ts`, `fifth-room.test.ts`
+- `mcp-server/tests/` — `mcp.test.ts`, `verdict-cli.test.ts`
+- `portal/tests/browser/walkthrough.py` — both apps in a real browser, desktop and phone, run by CI
 
 **Key scripts** (root `package.json`):
 - `npm test` — all suites
