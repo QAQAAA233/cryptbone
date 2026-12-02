@@ -1,89 +1,139 @@
-# CryptBone — Deterministic State-Machine & Invariant Skeleton
+# CryptBone
 
-> **Kiroween 2026 Submission — Category: Skeleton Crew**  
-> **License**: MIT ([LICENSE](./LICENSE))  
-> Lean, zero-dependency TypeScript kernel (`@cryptbone/core`, 5 files / 798 LOC) powering two completely distinct applications: **WraithTrace** (protocol & workflow bug exorcist) and **CryptCraft** (playable haunted escape-room game & live level-rule studio).
+A payment that charges twice after a retry. A key locked behind its own door. Both are the same kind of bug: every single step is reasonable, and one order of steps is not. Nobody wrote a test for that order, because nobody thought of it.
 
-## Why CryptBone?
+CryptBone is a small TypeScript skeleton that tries every order. You describe the thing as states, doors between them and rules that must hold. It walks everything that can happen, and if a rule can break or someone can get stuck, it hands you the shortest way there.
 
-Distributed workflows and interactive games fail from the exact same root cause: **unreachable goals, deadlocks, and invariant-breaking state transitions** hiding behind optimistic happy-path tests.
+Two apps are built on it, for two very different people.
 
-CryptBone extracts that verification problem into one lean, pure TypeScript skeleton (`skeleton/`):
-- **Zero-`eval` Deterministic Expression DSL** (`expr.ts`) for guards, effects, and safety invariants
-- **Bounded BFS Model Checker & Counterexample Tracer** (`engine.ts`) with explicit coverage tracking (`complete`, `partial`, `invalid`)
-- **Property-Based Testing (PBT) & EARS Spec Exporter** (`exporters.ts`)
-- **Stdio MCP Server** (`mcp-server/`) exposing verification tools over JSON-RPC 2.0
+| | For | What it does |
+|---|---|---|
+| **WraithTrace** (`app-1-wraithtrace/`) | people who ship workflows | Load a payment, a login or a lock. See the shortest run that breaks your rule, play it back step by step, change a guard, and check again. |
+| **CryptCraft** (`app-2-cryptcraft/`) | players and level designers | Escape five haunted rooms. Open the level editor, rewrite a door, and an oracle says at once whether anyone can still get out. |
 
-## Repository Structure
+**Try it:** <https://cryptbone-kiroween-2026.pages.dev/>. No account, and nothing leaves your browser. The front page has a three-step walkthrough for each app.
+
+Kiroween 2026, Skeleton Crew.
+
+## Run it
+
+Node 24 or newer.
+
+```bash
+npm ci
+npm test            # 108 tests, including property tests over random machines
+npm run build       # both apps and the front page into portal/dist/
+npm run preview     # http://127.0.0.1:4173/
+```
+
+Or work on one app at a time with `npm run dev:wraithtrace` and `npm run dev:cryptcraft`.
+
+## The verdict
+
+Both apps can export what they found. The export has a short Markdown summary you can paste into a pull request:
 
 ```text
-.
-├── skeleton/               # @cryptbone/core — lean reusable state-machine & model-checking kernel
-├── app-1-wraithtrace/      # Application 1: Protocol & workflow poltergeist exorcist (React + Vite)
-├── app-2-cryptcraft/       # Application 2: Playable haunted escape-room & softlock-proving studio (React + Vite)
-├── mcp-server/             # @cryptbone/mcp — Model Context Protocol stdio server
-├── portal/                 # Unified zero-login static build & preview launcher
-└── scripts/                # Hygiene, source check, and local stdio MCP verification scripts
+**VERIFIED**
+
+Idempotent Checkout Retry
+
+### This machine
+
+No counterexample exists: complete search to depth 32 found no violations or deadlocks.
+
+- 13 states explored, search finished
+
+### Shipped scenario
+
+Invariant violated: complete search to depth 32 found a violation.
+
+- 5 states explored, search finished
+- Broken rule: At-Most-Once Charge
+- Witness: `SUBMIT_PAYMENT` → `HTTP_504` → `RETRY_PAYMENT`
+- Last step: `charges` 1 → 2
+
+### What changed
+
+The edit removed the failure found in the shipped scenario.
+
+- `RETRY_PAYMENT` guard: `retries <= 2` → `retries <= 2 && idempotencyKey`
+- `RETRY_PAYMENT` effects: `charges += 1` → `retries += 0`
 ```
 
-## Two Distinct Applications on One Skeleton
-
-| Application | Audience | How It Uses `@cryptbone/core` |
-|---|---|---|
-| **1. WraithTrace** (`app-1-wraithtrace/`) | Backend / frontend engineers & CS students | Models async workflows (Idempotent Checkout, OAuth PKCE, Distributed Locks, Webhook Backpressure, Auth Token Refresh), catches minimal counterexamples, replays variable diffs step-by-step (with browser replay position save/resume), patches guards live, exports/imports Machine JSON (including legacy BOM files), and exports Vitest + `fast-check` PBT suites & EARS specs. |
-| **2. CryptCraft** (`app-2-cryptcraft/`) | Players & indie game/puzzle designers | Runs playable haunted crypt escape rooms on the exact same `stepMachine` loop, persists built-in multi-chapter progress across browser reloads/restarts (`run-checkpoint.ts`), runs `verifyMachine` live as a **Softlock Oracle** with inline softlock undo recovery, and exports verified played-run evidence JSON. |
-
-## Build Your Own App on the Skeleton
-
-1. Define a `StateMachineSpec` (`nodes`, guarded `transitions`, `effects`, and `invariants`).
-2. Import `verifyMachine` and `stepMachine` from `@cryptbone/core` (`skeleton/src/index.ts`, zero runtime dependencies).
-3. Render the returned state graph, interactive step transitions, and BFS counterexamples (`WraithTrace` does this in 9 files / 1,870 LOC; `CryptCraft` in 8 files / 1,387 LOC).
-
-## Quick Start (Zero Login, Zero API Keys)
-
-Requirements: Node.js 22+ (tested on Node 24/26 LTS).
+The person who receives the file can get the same text, byte for byte, without opening the app:
 
 ```bash
-npm ci --no-audit --no-fund
-npm test          # Runs fast-check PBT suite + WraithTrace + CryptCraft + MCP integration tests
-npm run build     # Bundles unified static portal into portal/dist/
-npm run preview   # Serves http://127.0.0.1:4173/ with 1-click access to both apps & clean-review mode
+node scripts/verdict.mjs idempotent-checkout.json
 ```
 
-Or build and review each application independently in separate terminals:
+The exit code is for your build: `0` passed, `1` a counterexample or a room with no way out, `2` the search stopped early, `3` the file was refused. A search that stopped early is never called verified. A machine that passes because someone loosened the rule is not called fixed.
 
-```bash
-npm --workspace app-1-wraithtrace run build
-npm --workspace app-2-cryptcraft run build
+## Build a third app on the skeleton
 
-npm --workspace app-1-wraithtrace run review  # http://127.0.0.1:5173/
-npm --workspace app-2-cryptcraft run review   # http://127.0.0.1:5174/
+The skeleton is seven files with no runtime dependencies. This is a complete program:
+
+```ts
+import { formatVerdict, verifyMachine, type StateMachineSpec } from '@cryptbone/core';
+
+const elevator: StateMachineSpec = {
+  id: 'elevator', name: 'Haunted Elevator', domain: 'workflow', description: '',
+  initialNodeId: 'closed', initialVars: { moving: false },
+  nodes: [
+    { id: 'closed', label: 'Doors closed', kind: 'normal', x: 0, y: 0 },
+    { id: 'open', label: 'Doors open', kind: 'normal', x: 0, y: 0 },
+  ],
+  transitions: [
+    { id: 'go', from: 'closed', to: 'closed', event: 'START', guard: '!moving', effects: 'moving = true' },
+    { id: 'stop', from: 'closed', to: 'closed', event: 'STOP', guard: 'moving', effects: 'moving = false' },
+    { id: 'open', from: 'closed', to: 'open', event: 'PRESS_OPEN', guard: '', effects: '' },
+    { id: 'shut', from: 'open', to: 'closed', event: 'CLOSE', guard: '', effects: '' },
+    { id: 'lurch', from: 'open', to: 'open', event: 'LURCH', guard: 'moving', effects: 'fell = true' },
+  ],
+  invariants: [{ id: 'safe', name: 'Nobody falls', description: '', expr: '!fell' }],
+};
+elevator.initialVars.fell = false;
+
+const report = { ...verifyMachine(elevator, { maxDepth: 32 }), maxDepth: 32 };
+console.log(formatVerdict({ format: 'machine-json', name: elevator.name, fileName: null, report, shipped: null }).markdown);
+// Witness: `START` → `PRESS_OPEN` → `LURCH`
 ```
 
-For hot-reload development:
+What you get from `@cryptbone/core`:
 
-```bash
-npm run dev:wraithtrace   # http://localhost:5173
-npm run dev:cryptcraft    # http://localhost:5174
+- `verifyMachine(spec, { maxDepth, maxStates })` walks the machine breadth first and returns the shortest witnesses, the shortest route to a goal, and whether the search finished.
+- `stepMachine(spec, snapshot, transitionId)` moves one step. CryptCraft plays with it, WraithTrace replays with it.
+- `replayTrace`, `diffSpecs`, `parseUntrustedSpec`, `formatVerdict`, `generateFastCheckSuite`, `edgeShape`.
+- `skeleton/ui/`: the tokens, themes and components both apps wear. An app brings six colors.
+
+Guards and effects are small expressions (`retries <= 2 && idempotencyKey`, `charges += 1`). They are parsed by `skeleton/src/expr.ts` and never executed as JavaScript, so a machine from a stranger is safe to open.
+
+## How it was built with Kiro
+
+`.kiro/` is in the repository as Kiro left it, plus the corrections we made on the way.
+
+| | What it does here |
+|---|---|
+| [`specs/portable-verdict`](.kiro/specs/portable-verdict) | Requirements, design and tasks for the verdict above. The design ends with a table of what was wrong in the first version. |
+| [`steering`](.kiro/steering) | Product, tech and structure, plus [`verdict-honesty.md`](.kiro/steering/verdict-honesty.md), which lists the only sentences a result may use. It loads when Kiro touches code that reports a result. |
+| [`hooks`](.kiro/hooks) | `related-tests` runs the tests that depend on a saved file. `kernel-guard` refuses a write that would give the skeleton a dependency or an `eval`. `proof-ledger` logs every machine Kiro checks to [`proofs/ledger.md`](.kiro/proofs/ledger.md). |
+| [`settings/mcp.json`](.kiro/settings/mcp.json) | Connects Kiro to this repository's own MCP server, so it can check a machine instead of guessing. |
+| [`agents/crypt-architect.md`](.kiro/agents/crypt-architect.md) | Designed room V. It may only write the level file and its tests, and a room counts only after the checker has walked all of it. |
+
+[`WRITEUP.md`](WRITEUP.md) tells what worked, what did not, and which parts were written by hand.
+
+## Where things are
+
+```text
+skeleton/            @cryptbone/core: engine, rule parser, verdict, exporters, shared look
+app-1-wraithtrace/   React + Vite
+app-2-cryptcraft/    React + Vite
+mcp-server/          stdio MCP server with five tools over the same engine
+portal/              front page, build and preview
+scripts/             verdict CLI, MCP smoke test, what the hooks run
 ```
 
-You can also run the shared-kernel smoke and local MCP stdio verification without opening a browser:
-
-```bash
-node scripts/verify-first-machine.mjs
-node scripts/kiro-workspace-review.mjs --check
-```
-
-## Property-Based Testing (`fast-check`)
-
-`skeleton/tests/core.pbt.test.ts` verifies universal invariants across randomized expressions, environments, and state graphs:
-1. Expression evaluation purity and non-mutation
-2. Exact reproducibility between `verifyMachine` counterexamples and `replayTrace`
-3. Serialization round-trip verdict preservation
-4. BFS `shortestGoalTrace` optimality against randomized walks
-
-Additional suites cover `ears-draft.test.ts`, `replay_checkpoint.test.ts`, `machine_import.test.ts`, `current-oracle.test.ts`, `run-checkpoint.test.ts` (including cross-tab concurrency conflict protection), `run-evidence.test.ts`, and `mcp.test.ts`.
+Every push runs the type check, all tests, the build and a browser walk through both apps on a desktop and a phone screen.
 
 ## License
 
-The project source is MIT-licensed. See [LICENSE](./LICENSE). The bundled Cinzel font is distributed under the [SIL Open Font License 1.1](./skeleton/ui/fonts/OFL-Cinzel.txt).
+MIT, see [LICENSE](LICENSE). The Cinzel font ships under the [SIL Open Font License 1.1](skeleton/ui/fonts/OFL-Cinzel.txt).

@@ -2,7 +2,7 @@
   "name": "cryptbone-workspace",
   "version": "1.0.0",
   "private": true,
-  "description": "CryptBone: A lean deterministic state-machine & invariant model-checking skeleton powering WraithTrace and CryptCraft (Kiroween 2026 Skeleton Crew).",
+  "description": "A small TypeScript skeleton that walks every order of events, with two apps built on it: WraithTrace and CryptCraft.",
   "license": "MIT",
   "type": "module",
   "workspaces": [

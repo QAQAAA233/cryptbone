@@ -21,9 +21,10 @@ export function edgeShape(from: Point, to: Point, hasReverse: boolean, bend = 26
   const offset = { x: (-dy / length) * side, y: (dx / length) * side };
   const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
   const control = { x: middle.x + offset.x, y: middle.y + offset.y };
-  if (hasReverse && Math.abs(dx) < Math.abs(dy) * 0.4) {
-    // The curve itself only reaches half way to its control point.
-    return { control, label: { x: middle.x + offset.x / 2 + Math.sign(offset.x) * 6, y: middle.y + 3, anchor: offset.x > 0 ? 'start' : 'end' } };
+  if (Math.abs(dx) < Math.abs(dy) * 0.4) {
+    // Beside a steep edge, clear of its line. The curve itself only reaches half way to its control point.
+    const right = offset.x > 0;
+    return { control, label: { x: middle.x + offset.x / 2 + (right ? 7 : -7), y: middle.y + 3, anchor: right ? 'start' : 'end' } };
   }
   return { control, label: { x: control.x, y: control.y - 6, anchor: 'middle' } };
 }

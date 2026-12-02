@@ -248,7 +248,7 @@
   scroll-margin-block: 12px;
 }
 
-.evidence-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.evidence-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 8px; }
 .evidence-actions .cb-btn { flex: 1 1 auto; min-height: 44px; }
 
 .section-jump {
