@@ -1,4 +1,4 @@
-import { applyEffects, evaluateBooleanExpr } from './expr.ts';
+import { applyEffects, evaluateBooleanExpr, validateEffects, validateExpr } from './expr.ts';
 import type {
   CausalTrace,
   ExecutionSnapshot,
@@ -304,4 +304,41 @@ export function deserializeSpec(raw: string): StateMachineSpec {
     transitions: parsed.transitions,
     invariants: parsed.invariants,
   };
+}
+
+/**
+ * Parse a machine that came from a file someone else wrote: structure, references between parts, and every rule.
+ * Throws with a message that names the broken part, so a bad file is refused before a search starts.
+ */
+export function parseUntrustedSpec(raw: string): StateMachineSpec {
+  const spec = deserializeSpec(raw);
+  const need = (ok: unknown, message: string) => {
+    if (!ok) throw new Error(message);
+  };
+  const text = (...values: unknown[]) => values.every((v) => typeof v === 'string');
+
+  need(
+    typeof spec.initialVars === 'object' &&
+      Object.values(spec.initialVars).every((v) => ['number', 'boolean', 'string'].includes(typeof v)),
+    'A starting variable is not a number, true/false or text.'
+  );
+  for (const node of spec.nodes) {
+    need(node && text(node.id, node.label) && ['normal', 'goal', 'hazard'].includes(node.kind), 'A node is incomplete.');
+  }
+  const ids = new Set(spec.nodes.map((n) => n.id));
+  need(ids.has(spec.initialNodeId), 'The starting node is missing.');
+  for (const t of spec.transitions) {
+    need(t && text(t.id, t.event, t.guard ?? '', t.effects ?? ''), 'A transition is incomplete.');
+    need(ids.has(t.from) && ids.has(t.to), `Transition ${t.event} uses a node that does not exist.`);
+    const guard = validateExpr(t.guard ?? '');
+    if (!guard.ok) throw new Error(`Guard on ${t.event}: ${guard.error}`);
+    const effects = validateEffects(t.effects ?? '');
+    if (!effects.ok) throw new Error(`Effects on ${t.event}: ${effects.error}`);
+  }
+  for (const rule of spec.invariants) {
+    need(rule && text(rule.id, rule.name, rule.expr) && rule.expr.trim(), 'An invariant is incomplete.');
+    const expr = validateExpr(rule.expr);
+    if (!expr.ok) throw new Error(`Invariant ${rule.name}: ${expr.error}`);
+  }
+  return spec;
 }

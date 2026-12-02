@@ -1,16 +1,13 @@
 #!/usr/bin/env node
 import readline from 'node:readline';
 import {
-  deserializeSpec,
   generateFastCheckSuite,
   generateKiroSpecMarkdown,
+  parseUntrustedSpec,
   replayTrace,
   verifyMachine,
-  formatVerdict,
-  detectFormat,
 } from '../../skeleton/src/index.ts';
-import { buildMachineJsonFacts } from '../../app-1-wraithtrace/src/verdict-adapter.ts';
-import { buildPlayedRunFacts } from '../../app-2-cryptcraft/src/verdict-adapter.ts';
+import { MAX_EVIDENCE_BYTES, verdictForFile } from './evidence.ts';
 
 interface JsonRpcRequest {
   jsonrpc: '2.0';
@@ -70,7 +67,8 @@ const TOOLS = [
   },
   {
     name: 'summarize_evidence',
-    description: 'Generate a verdict Markdown summary for a Machine JSON or Played Run artefact.',
+    description:
+      'Check an exported WraithTrace machine or CryptCraft run again and return the Markdown verdict people paste into a pull request. Up to 5 MB.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -86,8 +84,16 @@ function send(msg: Record<string, unknown>) {
 }
 
 function handleToolCall(name: string, args: Record<string, unknown>) {
-  const specJson = String(args.specJson ?? '');
-  const spec = deserializeSpec(specJson);
+  if (name === 'summarize_evidence') {
+    const evidenceJson = String(args.evidenceJson ?? '');
+    if (evidenceJson.length > MAX_EVIDENCE_BYTES) {
+      return { content: [{ type: 'text', text: 'Input rejected: string exceeds the 5 MB size limit.' }], isError: true };
+    }
+    const { markdown, exitCode } = verdictForFile(evidenceJson);
+    return { content: [{ type: 'text', text: markdown }], isError: exitCode === 3 };
+  }
+
+  const spec = parseUntrustedSpec(String(args.specJson ?? ''));
 
   if (name === 'verify_machine') {
     const report = verifyMachine(spec, {
@@ -122,48 +128,6 @@ function handleToolCall(name: string, args: Record<string, unknown>) {
     return {
       content: [{ type: 'text', text: JSON.stringify(md, null, 2) }],
       isError: false,
-    };
-  }
-
-  if (name === 'summarize_evidence') {
-    const evidenceJson = String(args.evidenceJson ?? '');
-    if (evidenceJson.length > 5_242_880) {
-      return {
-        content: [{ type: 'text', text: 'Input rejected: evidence JSON is larger than 5 MB.' }],
-        isError: true,
-      };
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(evidenceJson);
-    } catch {
-      return {
-        content: [{ type: 'text', text: 'Input rejected: not valid JSON.' }],
-        isError: true,
-      };
-    }
-
-    const format = detectFormat(parsed);
-    let facts;
-    try {
-      if (format === 'played-run') {
-        facts = buildPlayedRunFacts(evidenceJson);
-      } else {
-        facts = buildMachineJsonFacts(evidenceJson);
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      return {
-        content: [{ type: 'text', text: `Input rejected: ${message}` }],
-        isError: true,
-      };
-    }
-
-    const verdict = formatVerdict(facts);
-    return {
-      content: [{ type: 'text', text: verdict.markdown }],
-      isError: verdict.exitCode === 3,
     };
   }
 

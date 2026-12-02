@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createInitialSnapshot, stepMachine, type StateMachineSpec, formatVerdict } from '@cryptbone/core';
 import { CRYPT_LEVELS } from '../src/levels';
@@ -56,95 +57,64 @@ describe('CryptCraft current-run evidence', () => {
   });
 });
 
-describe('CryptCraft Verdict Adapter', () => {
-  it('valid Played_Run has stepCount, finalNode, goalLabel and report', () => {
-    const evidence = makeRunEvidence(purified, live, 'practice', oracle);
-    if (!evidence) throw new Error('makeRunEvidence failed');
-    
-    const json = JSON.stringify(evidence);
-    const facts = buildPlayedRunFacts(json, { fileName: 'run-1.json' });
-    
-    expect(facts.format).toBe('played-run');
-    expect('rejection' in facts).toBe(false);
-    if (!('rejection' in facts)) {
-      expect(facts).toHaveProperty('stepCount');
-      expect(facts).toHaveProperty('finalNode');
-      expect(facts).toHaveProperty('goalLabel');
-      expect(facts).toHaveProperty('report');
-    }
+describe('CryptCraft verdict adapter', () => {
+  const verdict = (run: unknown, maxDepth?: number) =>
+    formatVerdict(buildPlayedRunFacts(JSON.stringify(run), { maxDepth, fileName: 'run.json' }));
+  const fixedRun = makeRunEvidence(purified, live, 'practice', oracle)!;
+  const lockedRun = makeRunEvidence(original, [initial], 'built-in', oracle)!;
+
+  it('proves the shipped Cursed Mirror has no way out', () => {
+    const result = verdict(lockedRun);
+    expect(result.exitCode).toBe(1);
+    expect(result.markdown).toContain('No route to any exit exists: complete search to depth');
+    expect(result.markdown).toContain('Same guards, effects and rules as the shipped scenario.');
   });
 
-  it('wrong format returns a rejection naming the failed field', () => {
-    const json = JSON.stringify({ format: 'unknown', version: 1 });
-    const facts = buildPlayedRunFacts(json, { fileName: 'bad.json' });
-    expect(facts.format).toBe('unknown');
-    expect('rejection' in facts).toBe(true);
-    if ('rejection' in facts) {
-      expect(facts.rejection).toContain('format');
-    }
+  it('shows which door was opened once the room can be escaped', () => {
+    const result = verdict(fixedRun);
+    expect(result.exitCode).toBe(0);
+    expect(result.markdown).toContain('The edit opened a way out.');
+    expect(result.markdown).toContain('- `OPEN_VAULT` guard: `silverKey` → (always open)');
+    expect(result.markdown).toContain('- Trap: `STEP_THROUGH_MIRROR`');
   });
 
-  it('replayPlayedHistory returning null returns a rejection', () => {
-    const evidence = makeRunEvidence(original, live, 'practice', oracle);
-    if (evidence === null) {
-      // This is expected to fail replay; construct manually
-      const badEvidence = {
-        format: 'cryptcraft.played-run' as const,
-        version: 1,
-        levelId: original.id,
-        runKind: 'practice' as const,
-        oracle,
-        model: original,
-        initial,
-        steps: [vault], // vault doesn't follow initial in original
-      };
-      const json = JSON.stringify(badEvidence);
-      const facts = buildPlayedRunFacts(json, { fileName: 'bad-replay.json' });
-      expect(facts.format).toBe('played-run');
-      expect('rejection' in facts).toBe(true);
-      if ('rejection' in facts) {
-        expect(facts.rejection).toContain('do not match');
+  it('ignores what the file says about its own search', () => {
+    const boast = { ...lockedRun, oracle: { maxDepth: 32, coverage: 'complete', escape: true } };
+    expect(verdict(boast).exitCode).toBe(1);
+    expect(verdict({ ...lockedRun, oracle: { maxDepth: 1e9 } }).markdown).toContain('--depth 32');
+    expect(verdict(fixedRun, 0).exitCode).toBe(2);
+  });
+
+  it('rejects a run in which any recorded value was changed (Property 6)', () => {
+    const frames = [fixedRun.initial, ...fixedRun.steps];
+    fc.assert(fc.property(
+      fc.nat(frames.length - 1),
+      fc.constantFrom('nodeId', 'step', 'lastEvent', 'lastTransitionId', 'vars'),
+      fc.oneof(fc.string(), fc.integer(), fc.boolean(), fc.constant(null)),
+      (index, field, value) => {
+        const frame = frames[index];
+        const changed = field === 'vars'
+          ? { ...frame, vars: { ...frame.vars, silverKey: value } }
+          : { ...frame, [field]: value };
+        if (JSON.stringify(changed) === JSON.stringify(frame)) return;
+        const tampered = frames.map((f, i) => (i === index ? changed : f));
+        const result = verdict({ ...fixedRun, initial: tampered[0], steps: tampered.slice(1) });
+        expect(result).toEqual({
+          exitCode: 3, format: 'played-run', markdown: 'Input rejected: One or more frames do not match the recorded spec.\n',
+        });
       }
-    }
+    ));
   });
 
-  it('unknown format returns the unrecognised format rejection', () => {
-    const json = JSON.stringify({ random: 'data' });
-    const facts = buildPlayedRunFacts(json, { fileName: 'unknown.json' });
-    expect(facts.format).toBe('unknown');
-    expect('rejection' in facts).toBe(true);
-    if ('rejection' in facts) {
-      expect(facts.rejection).toContain('format');
-    }
-  });
-
-  it('buildPlayedRunFacts on a valid Played_Run followed by formatVerdict returns exitCode 0 when shortestGoalTrace is non-null', () => {
-    const evidence = makeRunEvidence(purified, live, 'practice', oracle);
-    if (!evidence) throw new Error('makeRunEvidence failed');
-    
-    const json = JSON.stringify(evidence);
-    const facts = buildPlayedRunFacts(json, { maxDepth: 32, fileName: 'run-1.json' });
-    const verdict = formatVerdict(facts);
-    
-    expect(verdict.exitCode).toBe(0);
-    expect(verdict.markdown).toContain('ESCAPE PROVEN');
-  });
-
-  it('buildPlayedRunFacts on a Played_Run with failed replay returns exitCode 3', () => {
-    const badEvidence = {
-      format: 'cryptcraft.played-run' as const,
-      version: 1,
-      levelId: original.id,
-      runKind: 'practice' as const,
-      oracle,
-      model: original,
-      initial,
-      steps: [vault], // vault doesn't follow initial in original
-    };
-    const json = JSON.stringify(badEvidence);
-    const facts = buildPlayedRunFacts(json, { fileName: 'bad-replay.json' });
-    const verdict = formatVerdict(facts);
-    
-    expect(verdict.exitCode).toBe(3);
+  it.each([
+    ['another format', { ...fixedRun, format: 'something-else' }, 'format field'],
+    ['a newer version', { ...fixedRun, version: 2 }, 'Only version 1'],
+    ['no room', { ...fixedRun, model: undefined }, 'Spec JSON must be an object'],
+    ['no steps', { ...fixedRun, steps: 'none' }, 'do not match'],
+    ['nothing', null, 'format field'],
+  ])('rejects %s', (_, run, reason) => {
+    const result = verdict(run);
+    expect(result.exitCode).toBe(3);
+    expect(result.markdown).toContain(reason);
   });
 });

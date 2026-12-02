@@ -72,14 +72,14 @@ try:
       check_room(1,True)
       ck='cryptbone.cryptcraft.campaign.v1'
       checkpoint=saved(ck);assert checkpoint and len(json.loads(checkpoint)['saves'])==1
-      with p.expect_download() as grab:act(B('Download Current Run Evidence'))
+      with p.expect_download() as grab:act(B('Download Run'))
       wrong=grab.value.path().read_bytes();assert json.loads(wrong)['format']=='cryptcraft.played-run'
       field=p.locator('#studio-c4_enter_vault-guard');before=field.input_value();assert before=='',repr(before)
       phase_green=a.phase=='green'
       field.fill('(')
       expect(field).to_have_attribute('aria-invalid','true')
       expect(p.get_by_text('Unfinished rules. Finish editing before taking another door.',exact=True)).to_be_visible()
-      expect(B('Download Current Run Evidence')).to_be_disabled()
+      expect(B('Download Run')).to_be_disabled()
       checks['incompleteGuardNeverAuthorizesDoorOrExport']=B(re.compile('^ESCAPE_ARCH ->')).count()==0
       check_room(1 if phase_green else 0,phase_green)
       checks['stillHasTheSameSavedBuiltInBytesDuringInvalidEdit']=saved(ck)==checkpoint
@@ -93,7 +93,7 @@ try:
         capture('02-practice-escaped',p.get_by_text('PRACTICE ESCAPE IN 2 MOVES — NOT SAVED',exact=True))
         field.fill('(')
         expect(p.get_by_text('PRACTICE ESCAPE IN 2 MOVES — NOT SAVED',exact=True)).to_have_count(0)
-        expect(B('Download Current Run Evidence')).to_be_disabled()
+        expect(B('Download Run')).to_be_disabled()
         field.fill(before)
         expect(p.get_by_text('PRACTICE ESCAPE IN 2 MOVES — NOT SAVED',exact=True)).to_be_visible()
         field.fill('false');expect(field).to_have_attribute('aria-invalid','false')
@@ -111,7 +111,7 @@ try:
       expect(trace).to_contain_text('Step 2 / 3')
       act(B('Save replay position'))
       sk='cryptbone.wraithtrace.replay.v1';bookmark=saved(sk);assert json.loads(bookmark)['step']==2
-      act(B('Export PBT Suite & Kiro Spec'));act(B('Machine JSON'))
+      act(B('Export verdict, tests & spec'));act(B('Machine JSON'))
       with p.expect_download() as right:act(B('Download file'))
       machine=right.value.path().read_bytes();assert len(json.loads(machine)['nodes'])>0
       act(B('Close'));act(B('Open machine JSON'))

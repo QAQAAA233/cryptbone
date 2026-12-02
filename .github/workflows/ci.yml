@@ -23,4 +23,4 @@ jobs:
       - run: npm run hygiene
       - run: npm run build
       - run: node scripts/verify-first-machine.mjs
-      - run: node scripts/kiro-workspace-review.mjs --check
+      - run: node scripts/mcp-smoke.mjs

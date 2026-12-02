@@ -2,8 +2,6 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { WRAITHTRACE_PRESETS } from '../../app-1-wraithtrace/src/presets';
-import { CRYPT_LEVELS } from '../../app-2-cryptcraft/src/levels';
-import { createInitialSnapshot, stepMachine, makeRunEvidence } from '../../skeleton/src/index.ts';
 
 function callMcpSequence(messages: Record<string, unknown>[]): Promise<Record<string, unknown>[]> {
   return new Promise((resolve, reject) => {
@@ -99,12 +97,8 @@ describe('@cryptbone/mcp Stdio Server', () => {
     ]);
 
     const result = replies[0].result as { content: Array<{ text: string }>; isError: boolean };
-    // A verified spec has exitCode 0, so isError should be false
-    if (result.isError) {
-      console.error('MCP error response:', result.content[0].text);
-    }
     expect(result.isError).toBe(false);
-    expect(result.content[0].text.length).toBeGreaterThan(0);
+    expect(result.content[0].text).toMatch(/^\*\*VERIFIED\*\*\n/);
   });
 
   it('summarize_evidence with exitCode 3 input returns isError: true', async () => {
@@ -123,7 +117,6 @@ describe('@cryptbone/mcp Stdio Server', () => {
   });
 
   it('summarize_evidence with evidenceJson >5 MB returns isError: true', async () => {
-    // Create a string that's exactly >5MB
     const largeString = 'x'.repeat(5_242_881);
     const evidenceJson = JSON.stringify({
       id: 'test',
