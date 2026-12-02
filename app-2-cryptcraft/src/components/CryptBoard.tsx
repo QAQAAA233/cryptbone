@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ExecutionSnapshot, StateMachineSpec, TransitionDef } from '@cryptbone/core';
+import { edgeShape, type ExecutionSnapshot, type StateMachineSpec, type TransitionDef } from '@cryptbone/core';
 
 interface CryptBoardProps {
   spec: StateMachineSpec;
@@ -60,13 +60,8 @@ export const CryptBoard: React.FC<CryptBoardProps> = ({
           const reverseExists = spec.transitions.some(
             (other) => other.from === tr.to && other.to === tr.from
           );
-          const dx = to.x - from.x;
-          const dy = to.y - from.y;
-          const dist = Math.hypot(dx, dy) || 1;
-          const curve = reverseExists ? 26 : 0;
-          const midX = (from.x + to.x) / 2 + (-dy / dist) * curve;
-          const midY = (from.y + to.y) / 2 + (dx / dist) * curve;
-          const pathD = `M ${from.x} ${from.y} Q ${midX} ${midY} ${to.x} ${to.y}`;
+          const { control, label } = edgeShape(from, to, reverseExists);
+          const pathD = `M ${from.x} ${from.y} Q ${control.x} ${control.y} ${to.x} ${to.y}`;
           return (
             <g key={tr.id}>
               <path
@@ -74,9 +69,9 @@ export const CryptBoard: React.FC<CryptBoardProps> = ({
                 className={`cb-edge cb-edge--${isHint ? 'path' : isEnabled ? 'open' : 'sealed'}`}
               />
               <text
-                x={midX}
-                y={midY - 6}
-                textAnchor="middle"
+                x={label.x}
+                y={label.y}
+                textAnchor={label.anchor}
                 className={`cb-edge-label${isHint ? ' cb-edge-label--path' : isEnabled ? ' cb-edge-label--open' : ''}`}
               >
                 {tr.event}

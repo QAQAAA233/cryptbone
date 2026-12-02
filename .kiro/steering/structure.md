@@ -12,6 +12,7 @@ cryptbone/
 │   │   ├── expr.ts         # Recursive-descent expression parser and applyEffects
 │   │   ├── engine.ts       # verifyMachine, stepMachine, replayTrace, getVerificationCoverage, parseUntrustedSpec
 │   │   ├── exporters.ts    # generateFastCheckSuite, generateKiroSpecMarkdown
+│   │   ├── graph.ts        # edgeShape, shared by both maps
 │   │   ├── verdict.ts      # formatVerdict, diffSpecs, detectFormat (no I/O)
 │   │   └── index.ts        # Re-exports everything
 │   └── tests/

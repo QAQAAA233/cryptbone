@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import type { CausalTrace, NodeDef, StateMachineSpec } from '@cryptbone/core';
+import { edgeShape, type CausalTrace, type NodeDef, type StateMachineSpec } from '@cryptbone/core';
 
 interface GraphCanvasProps {
   spec: StateMachineSpec;
@@ -112,7 +112,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
 
         <rect width="660" height="360" fill="url(#crypt-grid)" />
 
-        {spec.transitions.map((tr, idx) => {
+        {spec.transitions.map((tr) => {
           const from = nodeMap.get(tr.from);
           const to = nodeMap.get(tr.to);
           if (!from || !to) return null;
@@ -135,24 +135,19 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
           const reverseExists = spec.transitions.some(
             (other) => other.from === tr.to && other.to === tr.from
           );
-          const curve = tr.from === tr.to ? 38 : reverseExists ? 24 : 0;
-          const nx = -uy * curve;
-          const ny = ux * curve;
-
           const startX = from.x + ux * 36;
           const startY = from.y + uy * 22;
           const endX = to.x - ux * 38;
           const endY = to.y - uy * 24;
-          const midX = (startX + endX) / 2 + nx;
-          const midY = (startY + endY) / 2 + ny;
+          const { control, label } = edgeShape({ x: startX, y: startY }, { x: endX, y: endY }, reverseExists, 24);
 
           const pathD =
             tr.from === tr.to
               ? `M ${from.x - 16} ${from.y - 22} C ${from.x - 36} ${from.y - 68}, ${from.x + 36} ${from.y - 68}, ${from.x + 16} ${from.y - 22}`
-              : `M ${startX} ${startY} Q ${midX} ${midY} ${endX} ${endY}`;
+              : `M ${startX} ${startY} Q ${control.x} ${control.y} ${endX} ${endY}`;
 
-          const labelX = tr.from === tr.to ? from.x : midX;
-          const labelY = tr.from === tr.to ? from.y - 58 : midY - 6 + (idx % 2 === 0 ? -4 : 8);
+          const labelX = tr.from === tr.to ? from.x : label.x;
+          const labelY = tr.from === tr.to ? from.y - 58 : label.y;
 
           return (
             <g key={tr.id}>
@@ -164,7 +159,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
               <text
                 x={labelX}
                 y={labelY}
-                textAnchor="middle"
+                textAnchor={tr.from === tr.to ? 'middle' : label.anchor}
                 className={`cb-edge-label${edgeState ? ' cb-edge-label--' + edgeState : ''}`}
               >
                 {tr.event}

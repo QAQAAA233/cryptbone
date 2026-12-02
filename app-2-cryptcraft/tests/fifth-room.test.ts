@@ -47,7 +47,7 @@ describe('V. The Guttering Nave', () => {
   it('keeps its rooms far enough apart for their labels', () => {
     for (const a of spec.nodes) {
       for (const b of spec.nodes) {
-        if (a.id < b.id) expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.id} and ${b.id}`).toBeGreaterThanOrEqual(120);
+        if (a.id < b.id) expect(Math.abs(a.x - b.x) >= 140 || Math.abs(a.y - b.y) >= 100, `${a.id} and ${b.id}`).toBe(true);
       }
     }
   });

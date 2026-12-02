@@ -313,14 +313,14 @@ export const CRYPT_LEVELS: CryptLevel[] = [
       initialNodeId: 'narthex',
       initialVars: { candle: 7, compass: false, seal: false },
       nodes: [
-        { id: 'narthex', label: 'Narthex', kind: 'normal', x: 85, y: 180 },
-        { id: 'transept', label: 'North Transept', kind: 'normal', x: 215, y: 90 },
-        { id: 'crypt_passage', label: 'Crypt Passage', kind: 'normal', x: 215, y: 270 },
-        { id: 'bell_tower', label: 'Bell Tower', kind: 'normal', x: 320, y: 180 },
-        { id: 'undercroft', label: 'Undercroft', kind: 'normal', x: 400, y: 270 },
-        { id: 'vestry', label: 'Vestry', kind: 'normal', x: 400, y: 90 },
-        { id: 'chancel', label: 'Chancel', kind: 'normal', x: 480, y: 180 },
-        { id: 'sanctuary', label: 'Sanctuary', kind: 'goal', x: 600, y: 180 },
+        { id: 'narthex', label: 'Narthex', kind: 'normal', x: 80, y: 180 },
+        { id: 'transept', label: 'North Transept', kind: 'normal', x: 235, y: 75 },
+        { id: 'crypt_passage', label: 'Crypt Passage', kind: 'normal', x: 235, y: 285 },
+        { id: 'bell_tower', label: 'Bell Tower', kind: 'normal', x: 235, y: 180 },
+        { id: 'undercroft', label: 'Undercroft', kind: 'normal', x: 460, y: 285 },
+        { id: 'vestry', label: 'Vestry', kind: 'normal', x: 460, y: 75 },
+        { id: 'chancel', label: 'Chancel', kind: 'normal', x: 460, y: 180 },
+        { id: 'sanctuary', label: 'Sanctuary', kind: 'goal', x: 600, y: 285 },
       ],
       transitions: [
         // Narthex hub

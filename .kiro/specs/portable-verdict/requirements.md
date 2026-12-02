@@ -191,7 +191,7 @@ The portable-verdict feature adds a single, authoritative text verdict to every 
 
 #### Acceptance Criteria
 
-1. THE ExportModal SHALL add a "Verdict" tab as the first tab, opened by default from the main export button, next to the existing "Vitest + fast-check PBT", "EARS Spec Draft (for Kiro)" and "Machine JSON" tabs.
+1. THE ExportModal SHALL add a "Verdict" tab as the first tab, opened by default from the main export button, next to the existing "Machine JSON", "Vitest suite" and "EARS draft" tabs.
 
 2. WHEN the "Verdict" tab is shown, THE ExportModal SHALL pass the exact Machine JSON its download button would write, and the `maxDepth` in scope, through the WraithTrace_Adapter and the Verdict_Formatter, and SHALL display the `markdown`.
 

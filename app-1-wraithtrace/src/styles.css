@@ -219,6 +219,7 @@
   font-size: var(--cb-text-xs);
   line-height: 1.55;
 }
+.export-pre--wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Local replay positions are an extension of the existing scrubber. */
 .replay-bookmark {

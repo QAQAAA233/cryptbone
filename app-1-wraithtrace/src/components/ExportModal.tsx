@@ -118,24 +118,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({ spec, initialFormat = 
               </span>
             )}
           </button>
-          <button
-            className={`cb-tab ${format === 'pbt' ? 'active' : ''}`}
-            onClick={() => selectFormat('pbt')}
-          >
-            Vitest + fast-check PBT
-          </button>
-          <button
-            className={`cb-tab ${format === 'kiro' ? 'active' : ''}`}
-            onClick={() => selectFormat('kiro')}
-          >
-            EARS Spec Draft (for Kiro)
-          </button>
-          <button
-            className={`cb-tab ${format === 'json' ? 'active' : ''}`}
-            onClick={() => selectFormat('json')}
-          >
-            Machine JSON
-          </button>
+          {([['json', 'Machine JSON'], ['pbt', 'Vitest suite'], ['kiro', 'EARS draft']] as const).map(([id, label]) => (
+            <button key={id} className={`cb-tab ${format === id ? 'active' : ''}`} onClick={() => selectFormat(id)}>
+              {label}
+            </button>
+          ))}
         </div>
         {format === 'verdict' && (
           <p role="note">A summary to paste into a pull request. It is checked again from the Machine JSON, so
@@ -164,13 +151,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({ spec, initialFormat = 
           <p role="note">Model-check budget: {maxDepth} moves. A truncated search is not a verification pass.
             {' '}The randomized check samples short paths; it does not replace the model check.</p>
         )}
-        <pre className="export-pre">{content}</pre>
+        <pre className={'export-pre' + (format === 'verdict' ? ' export-pre--wrap' : '')}>{content}</pre>
         <p role="status">{feedback}</p>
         <div className="modal-footer">
-          <button type="button" className="cb-btn" onClick={handleCopy}>
+          <button type="button" className={'cb-btn' + (format === 'verdict' ? ' cb-btn--primary' : '')} onClick={handleCopy}>
             {format === 'verdict' ? 'Copy verdict' : 'Copy'}
           </button>
-          <button type="button" className="cb-btn cb-btn--primary" onClick={handleDownload}>
+          <button type="button" className={'cb-btn' + (format === 'verdict' ? '' : ' cb-btn--primary')} onClick={handleDownload}>
             Download file
           </button>
         </div>
