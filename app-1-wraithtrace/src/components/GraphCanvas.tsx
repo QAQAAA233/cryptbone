@@ -1,6 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { edgeShape, type CausalTrace, type NodeDef, type StateMachineSpec } from '@cryptbone/core';
 
+/** Size of a state box, in map units. Edges start and end on its border. */
+const NODE = { width: 140, height: 46 };
+
 interface GraphCanvasProps {
   spec: StateMachineSpec;
   activeNodeId: string;
@@ -75,7 +78,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
     if (!active || active.pointer !== event.pointerId) return;
     const point = graphPoint(event.clientX, event.clientY);
     if (!point) return;
-    const x = Math.max(48, Math.min(610, point.x + active.dx));
+    const x = Math.max(NODE.width / 2, Math.min(660 - NODE.width / 2, point.x + active.dx));
     const y = Math.max(42, Math.min(318, point.y + active.dy));
     onMoveNode(active.nodeId, Math.round(x), Math.round(y));
   };
@@ -96,13 +99,13 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
         onLostPointerCapture={endDrag}
       >
         <defs>
-          <marker id="arrow-dim" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <marker id="arrow-dim" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 8 8" refX="7" refY="4" orient="auto">
             <path d="M0,1 L7,4 L0,7 Z" className="cb-arrow" />
           </marker>
-          <marker id="arrow-cyan" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <marker id="arrow-cyan" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" viewBox="0 0 8 8" refX="7" refY="4" orient="auto">
             <path d="M0,1 L7,4 L0,7 Z" className="cb-arrow cb-arrow--path" />
           </marker>
-          <marker id="arrow-crimson" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <marker id="arrow-crimson" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" viewBox="0 0 8 8" refX="7" refY="4" orient="auto">
             <path d="M0,1 L7,4 L0,7 Z" className="cb-arrow cb-arrow--danger" />
           </marker>
           <pattern id="crypt-grid" width="24" height="24" patternUnits="userSpaceOnUse">
@@ -135,10 +138,11 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
           const reverseExists = spec.transitions.some(
             (other) => other.from === tr.to && other.to === tr.from
           );
-          const startX = from.x + ux * 36;
-          const startY = from.y + uy * 22;
-          const endX = to.x - ux * 38;
-          const endY = to.y - uy * 24;
+          const border = Math.min((NODE.width / 2) / Math.abs(ux), (NODE.height / 2) / Math.abs(uy));
+          const startX = from.x + ux * border;
+          const startY = from.y + uy * border;
+          const endX = to.x - ux * (border + 4);
+          const endY = to.y - uy * (border + 4);
           const { control, label } = edgeShape({ x: startX, y: startY }, { x: endX, y: endY }, reverseExists, 24);
 
           const pathD =
@@ -189,19 +193,19 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
             >
               {isActive && (
                 <rect
-                  x={-58}
-                  y={-27}
-                  width={116}
-                  height={54}
+                  x={-NODE.width / 2 - 4}
+                  y={-NODE.height / 2 - 4}
+                  width={NODE.width + 8}
+                  height={NODE.height + 8}
                   rx={12}
                   className="cb-node-halo"
                 />
               )}
               <rect
-                x={-54}
-                y={-23}
-                width={108}
-                height={46}
+                x={-NODE.width / 2}
+                y={-NODE.height / 2}
+                width={NODE.width}
+                height={NODE.height}
                 rx={10}
                 className="cb-node-body"
               />

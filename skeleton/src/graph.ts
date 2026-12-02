@@ -10,21 +10,27 @@ export interface EdgeShape {
 }
 
 /**
- * Shape of one transition on a machine map. A pair of opposite transitions bends apart, and on a steep edge
- * the two labels sit outside the pair instead of on top of each other.
+ * Shape of one transition on a machine map. A pair of opposite transitions bends apart. The label sits on the
+ * outside of the curve, so it covers neither its own line nor the other half of the pair.
  */
 export function edgeShape(from: Point, to: Point, hasReverse: boolean, bend = 26): EdgeShape {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length = Math.hypot(dx, dy) || 1;
-  const side = hasReverse ? bend : 0;
-  const offset = { x: (-dy / length) * side, y: (dx / length) * side };
+  const steep = Math.abs(dx) < Math.abs(dy) * 0.4;
+  // One side of the edge. For a single edge it is the upper side, for a pair it is the side this half bends to.
+  let side = { x: -dy / length, y: dx / length };
+  if (hasReverse ? steep : side.y > 0) side = { x: -side.x, y: -side.y };
+  const reach = hasReverse ? bend : 0;
   const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
-  const control = { x: middle.x + offset.x, y: middle.y + offset.y };
-  if (Math.abs(dx) < Math.abs(dy) * 0.4) {
-    // Beside a steep edge, clear of its line. The curve itself only reaches half way to its control point.
-    const right = offset.x > 0;
-    return { control, label: { x: middle.x + offset.x / 2 + (right ? 7 : -7), y: middle.y + 3, anchor: right ? 'start' : 'end' } };
-  }
-  return { control, label: { x: control.x, y: control.y - 6, anchor: 'middle' } };
+  // The curve only reaches half way to its control point.
+  const crest = { x: middle.x + (side.x * reach) / 2, y: middle.y + (side.y * reach) / 2 };
+  return {
+    control: { x: middle.x + side.x * reach, y: middle.y + side.y * reach },
+    label: {
+      x: crest.x + side.x * 7,
+      y: crest.y + side.y * 7 + (side.y < -0.5 ? 0 : side.y > 0.5 ? 7 : 3),
+      anchor: Math.abs(side.x) < 0.3 ? 'middle' : side.x > 0 ? 'start' : 'end',
+    },
+  };
 }
