@@ -165,7 +165,7 @@ export const CryptBoard: React.FC<CryptBoardProps> = ({
                 aria-describedby={tr.id === hintTransitionId ? 'oracle-status' : undefined}
                 onClick={() => onStep(tr.id)}
               >
-                {tr.event} -&gt; {nodeMap.get(tr.to)?.label ?? tr.to}
+                {tr.event} → {nodeMap.get(tr.to)?.label ?? tr.to}
               </button>
             ))
           )}

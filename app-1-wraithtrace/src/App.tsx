@@ -120,6 +120,7 @@ export function App() {
   }, [spec, maxDepth, rulesAreValid]);
   const coverage = getVerificationCoverage(report);
   const findings = report.invariantViolations.length + report.deadlockTraces.length;
+  const issues = `${findings} ${findings === 1 ? 'issue' : 'issues'}`;
 
   const traces = useMemo(() => reportTraces(report), [report]);
   const effectiveTrace = traces.find(t => replayTraceKey(t) === traceSelection) ?? traces[0] ?? null;
@@ -362,8 +363,8 @@ export function App() {
           <div role="status" ref={verificationStatus} tabIndex={-1} className={`cb-status status-badge ${coverage !== 'complete' ? 'cb-status--warn' : report.isSound ? 'cb-status--ok' : 'cb-status--danger'}`}>
             {coverage === 'invalid' ? 'VERIFICATION NOT RUN'
               : coverage === 'partial'
-                ? (findings ? `PARTIAL SEARCH — ${findings} Issue(s) Found` : 'SEARCH LIMIT REACHED — Not Verified')
-                : report.isSound ? 'PURIFIED — 0 Poltergeists' : `HAUNTED — ${findings} Issue(s)`}
+                ? (findings ? `Partial search · ${issues} found` : 'Search limit reached · not verified')
+                : report.isSound ? 'Purified · 0 poltergeists' : `Haunted · ${issues}`}
           </div>
           <label className="cb-chip">
             <span>Max search moves</span>
@@ -427,7 +428,7 @@ export function App() {
                     setManualSnap(next);
                   }}
                 >
-                  {tr.event} -&gt; {tr.to}
+                  {tr.event} → {tr.to}
                 </button>
               ))}
               <button

@@ -46,7 +46,7 @@
       .preview-build { margin: 6px 0 0; color: var(--cb-bone-faint); font-size: var(--cb-text-xs); }
       .preview-build code { color: var(--cb-bone-dim); }
       .review-indicator { display: block; margin-top: 4px; color: var(--cb-warn); font-size: var(--cb-text-xs); }
-      .lead { max-width: 680px; margin: 16px auto 0; color: var(--cb-bone-dim); font-size: 17px; line-height: 1.65; }
+      .lead { max-width: 700px; margin: 16px auto 0; color: var(--cb-bone-dim); font-size: 17px; line-height: 1.65; text-wrap: balance; }
       .review-entry {
         display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px;
         max-width: 680px; margin: 16px auto 0; padding: 6px 16px;
@@ -321,9 +321,9 @@ The edit removed the failure found in the shipped scenario.
           <ul class="kiro-list">
             <li><strong>Spec.</strong> The verdict started as requirements, a design and tasks in
               <code>.kiro/specs/portable-verdict</code>.</li>
-            <li><strong>Steering.</strong> One file decides which sentences a result may use. Every new session reads it.</li>
+            <li><strong>Steering.</strong> One file decides which sentences a result may use. It loads whenever Kiro touches code that reports one.</li>
             <li><strong>Hooks.</strong> Saving a file runs the tests that depend on it. A write that would add a
-              dependency to the skeleton is refused. Each proof Kiro asks for is logged.</li>
+              dependency to the skeleton is refused. Every machine Kiro checks is logged.</li>
             <li><strong>MCP and a custom agent.</strong> Kiro checks machines with this project's own checker. That is how
               room V was designed: a draft only counted once the checker had walked all of it.</li>
           </ul>

@@ -80,7 +80,7 @@ try:
       expect(field).to_have_attribute('aria-invalid','true')
       expect(p.get_by_text('Unfinished rules. Finish editing before taking another door.',exact=True)).to_be_visible()
       expect(B('Download Run')).to_be_disabled()
-      checks['incompleteGuardNeverAuthorizesDoorOrExport']=B(re.compile('^ESCAPE_ARCH ->')).count()==0
+      checks['incompleteGuardNeverAuthorizesDoorOrExport']=B(re.compile('^ESCAPE_ARCH →')).count()==0
       check_room(1 if phase_green else 0,phase_green)
       checks['stillHasTheSameSavedBuiltInBytesDuringInvalidEdit']=saved(ck)==checkpoint
       capture('01-invalid-guard',field)
@@ -88,7 +88,7 @@ try:
       check_room(1 if phase_green else 0,phase_green)
       checks['correctingTypingRetainsPracticeMove']=phase_green
       if phase_green:
-        act(B(re.compile('^ESCAPE_ARCH ->')))
+        act(B(re.compile('^ESCAPE_ARCH →')))
         expect(p.get_by_text('PRACTICE ESCAPE IN 2 MOVES — NOT SAVED',exact=True)).to_be_visible()
         capture('02-practice-escaped',p.get_by_text('PRACTICE ESCAPE IN 2 MOVES — NOT SAVED',exact=True))
         field.fill('(')
@@ -101,7 +101,7 @@ try:
         expect(p.get_by_text(re.compile('Previous moves did not replay under the new rules'))).to_be_visible()
         checks['validIncompatibleEditStillInvalidatesEarlierMove']=True
       else:
-        expect(B(re.compile('^ESCAPE_ARCH ->'))).to_have_count(0)
+        expect(B(re.compile('^ESCAPE_ARCH →'))).to_have_count(0)
         capture('02-corrected-but-run-lost',field)
       checks['savedBuiltInUnchangedAfterRecovery']=saved(ck)==checkpoint
       act(L('Back to CryptBone'));act(L(re.compile('^Open WraithTrace')));p.wait_for_url(re.compile(r'/wraithtrace/'));heading('WraithTrace')

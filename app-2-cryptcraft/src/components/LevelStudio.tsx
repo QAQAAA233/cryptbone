@@ -69,7 +69,7 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
             <strong>{witness.frames.length}</strong> moves ({report.exploredStates} game states checked in {report.durationMs}ms).
             {coverage === 'partial' && ' Search is incomplete; shortest path and trap coverage are not proven.'}
             <br />
-            <code>{witness.frames.map((f) => f.lastEvent).join(' -> ')}</code>
+            <code>{witness.frames.map((f) => f.lastEvent).join(' → ')}</code>
           </p>
         ) : coverage === 'partial' ? (
           <p className="oracle-copy">No exit was found within this search budget. A softlock is not proven; raise the search limit to keep checking.</p>
@@ -116,7 +116,7 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
           {report.deadlockTraces.slice(0, 2).map((d, i) => (
             <div key={i} className="trap-item">
               {d.frames.length > 0
-                ? d.frames.map((f) => f.lastEvent).join(' -> ')
+                ? d.frames.map((f) => f.lastEvent).join(' → ')
                 : 'Initial room trapped'}
             </div>
           ))}
@@ -153,7 +153,7 @@ export const LevelStudio: React.FC<LevelStudioProps> = ({
           return (
             <div key={tr.id} className="cb-card">
               <div id={titleId} className="studio-tr-title">
-                {tr.event} ({tr.from} -&gt; {tr.to})
+                {tr.event} ({tr.from} → {tr.to})
               </div>
               <label htmlFor={prefix + '-guard'} id={prefix + '-guard-label'} className="cb-field-label">Guard</label>
               <input

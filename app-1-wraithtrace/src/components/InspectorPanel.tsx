@@ -104,7 +104,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </span>
               <span className="trace-name">{trace.violatedInvariantName}</span>
               <span className="trace-path">
-                {trace.frames.map((f) => f.lastEvent).join(' -> ')}
+                {trace.frames.map((f) => f.lastEvent).join(' → ')}
               </span>
             </button>
           ))}
@@ -129,7 +129,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </span>
               <span className="trace-path">
                 {trace.frames.length > 0
-                  ? trace.frames.map((f) => f.lastEvent).join(' -> ')
+                  ? trace.frames.map((f) => f.lastEvent).join(' → ')
                   : '(Initial state has no outgoing transitions)'}
               </span>
             </button>
@@ -149,7 +149,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <span>{report.shortestGoalTrace.frames.length} steps</span>
               </span>
               <span className="trace-path">
-                {report.shortestGoalTrace.frames.map((f) => f.lastEvent).join(' -> ')}
+                {report.shortestGoalTrace.frames.map((f) => f.lastEvent).join(' → ')}
               </span>
             </button>
           )}
@@ -166,7 +166,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     <div key={k} className={`var-row ${changed ? 'changed' : ''}`}>
                       <span className="var-key">{k}</span>
                       <span className="var-val">
-                        {changed ? `${String(prevFrame.vars[k])} -> ` : ''}
+                        {changed ? `${String(prevFrame.vars[k])} → ` : ''}
                         {JSON.stringify(val)}
                       </span>
                     </div>
@@ -207,7 +207,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <div className="rule-title">
                   {tr.event}{' '}
                   <span className="muted">
-                    ({tr.from} -&gt; {tr.to})
+                    ({tr.from} → {tr.to})
                   </span>
                 </div>
                 <label className="cb-field-label">Guard</label>
