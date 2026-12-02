@@ -18,9 +18,11 @@ export function edgeShape(from: Point, to: Point, hasReverse: boolean, bend = 26
   const dy = to.y - from.y;
   const length = Math.hypot(dx, dy) || 1;
   const steep = Math.abs(dx) < Math.abs(dy) * 0.4;
-  // One side of the edge. For a single edge it is the upper side, for a pair it is the side this half bends to.
+  // One side of the edge. A single edge uses its upper side, or the left one when it is steep. Half of a pair
+  // uses the side it bends to.
   let side = { x: -dy / length, y: dx / length };
-  if (hasReverse ? steep : side.y > 0) side = { x: -side.x, y: -side.y };
+  const flip = hasReverse ? steep : steep ? side.x > 0 : side.y > 0;
+  if (flip) side = { x: -side.x, y: -side.y };
   const reach = hasReverse ? bend : 0;
   const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
   // The curve only reaches half way to its control point.
