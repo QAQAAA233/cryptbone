@@ -1,67 +1,42 @@
 #!/usr/bin/env node
-// Hook: kernel-guard
-// Trigger: PreToolUse on write tools (fs_write, fs_append, str_replace)
-// Blocks writes that would:
-//   1. Add a runtime dependency to skeleton/package.json
-//   2. Put eval( or new Function( in any file under skeleton/src/
+// Hook: kernel-guard (PreToolUse on fs_write, fs_append, str_replace)
+// Works out what the file would contain after the write, and refuses the write if
+//   1. skeleton/package.json would have a runtime dependency, or
+//   2. a file under skeleton/src would call eval or new Function.
+// Exit code 2 stops the tool call and hands stderr back to Kiro.
 
-import { readFileSync } from 'node:fs';
-import { join, normalize } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
 
-const event = JSON.parse(readFileSync(process.stdin.fd, 'utf8'));
-const { tool_name, tool_input, cwd } = event;
+const { tool_name: tool, tool_input: input, cwd } = JSON.parse(readFileSync(process.stdin.fd, 'utf8'));
+if (!input?.path) process.exit(0);
 
-function absPath(p) {
-  if (!p) return '';
-  // tool_input.path may be absolute or relative
-  return normalize(
-    p.startsWith('/') || /^[A-Za-z]:[/\\]/.test(p) ? p : join(cwd, p)
-  );
+const target = resolve(cwd, input.path);
+const file = relative(cwd, target).replaceAll('\\', '/').toLowerCase();
+const isManifest = file === 'skeleton/package.json';
+if (!isManifest && !file.startsWith('skeleton/src/')) process.exit(0);
+
+const current = existsSync(target) ? readFileSync(target, 'utf8') : '';
+const after = input.newStr !== undefined
+  ? current.replace(input.oldStr ?? '', () => input.newStr)
+  : tool === 'fs_append' ? current + (input.text ?? '') : input.text ?? current;
+
+function block(reason) {
+  process.stderr.write(`kernel-guard blocked this write to ${file}.\n${reason}\n`);
+  process.exit(2);
 }
 
-const targetPath = absPath(tool_input?.path ?? '');
-const skeletonSrc = normalize(join(cwd, 'skeleton', 'src'));
-const skeletonPkg = normalize(join(cwd, 'skeleton', 'package.json'));
-
-// Content being written (applies to fs_write and str_replace newStr, fs_append)
-const incomingContent =
-  tool_input?.text ??          // fs_write, fs_append
-  tool_input?.newStr ??        // str_replace
-  '';
-
-// Rule 1: No runtime dependency added to skeleton/package.json
-if (normalize(targetPath) === skeletonPkg) {
-  let parsed;
+if (isManifest) {
+  let manifest;
   try {
-    parsed = JSON.parse(incomingContent);
+    manifest = JSON.parse(after);
   } catch {
-    // Can't parse — not our problem to block here
-    parsed = null;
+    block('The result would not be valid JSON, so its dependencies cannot be checked.');
   }
-  if (parsed && parsed.dependencies && Object.keys(parsed.dependencies).length > 0) {
-    const names = Object.keys(parsed.dependencies).join(', ');
-    process.stderr.write(
-      `kernel-guard BLOCKED: skeleton/package.json must have zero runtime dependencies.\n` +
-      `Attempted to add "dependencies": { ${names} }.\n` +
-      `The skeleton (@cryptbone/core) is a zero-dependency kernel; all npm packages belong in devDependencies only.\n`
-    );
-    process.exit(2);
-  }
+  const names = ['dependencies', 'optionalDependencies', 'peerDependencies']
+    .flatMap((field) => Object.keys(manifest[field] ?? {}));
+  if (names.length > 0) block(`The skeleton ships with no runtime dependencies. This adds: ${names.join(', ')}.`);
+} else {
+  const call = /\beval\s*\(|\bnew\s+Function\s*\(/.exec(after);
+  if (call) block(`Guards and effects are parsed by skeleton/src/expr.ts, never executed. Found: ${call[0]}`);
 }
-
-// Rule 2: No eval( or new Function( in skeleton/src/**
-if (targetPath.startsWith(skeletonSrc + '\\') || targetPath.startsWith(skeletonSrc + '/') || targetPath === skeletonSrc) {
-  const evalMatch = /\beval\s*\(/.test(incomingContent);
-  const newFnMatch = /\bnew\s+Function\s*\(/.test(incomingContent);
-  if (evalMatch || newFnMatch) {
-    const what = [evalMatch && 'eval(', newFnMatch && 'new Function('].filter(Boolean).join(' and ');
-    process.stderr.write(
-      `kernel-guard BLOCKED: ${what} is not allowed in skeleton/src/.\n` +
-      `The expression DSL in skeleton/src/expr.ts uses a hand-written recursive-descent parser (no eval) by design.\n` +
-      `Introducing eval or new Function would break that guarantee and bypass the zero-eval security property.\n`
-    );
-    process.exit(2);
-  }
-}
-
-process.exit(0);
