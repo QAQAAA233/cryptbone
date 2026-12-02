@@ -24,3 +24,20 @@ jobs:
       - run: npm run build
       - run: node scripts/verify-first-machine.mjs
       - run: node scripts/mcp-smoke.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q playwright && python -m playwright install --with-deps chromium
+      - name: Walk both apps the way a reviewer would
+        run: |
+          npm run preview &
+          sleep 3
+          python portal/tests/browser/walkthrough.py http://127.0.0.1:4173/ walkthrough desktop
+          python portal/tests/browser/walkthrough.py http://127.0.0.1:4173/ walkthrough phone
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portal
+          path: |
+            portal/dist
+            walkthrough

@@ -77,11 +77,11 @@ def run(a):
                         if host == '127.0.0.1':
                             p.screenshot(path=a.out/f'{w}-{name}.png',animations='disabled')
                     def portal_return(which):
-                        do(ln('Back to CryptBone Portal'),True)
+                        do(ln('Back to CryptBone'),True)
                         p.wait_for_url(lambda x:urlsplit(x).path=='/' and 'fresh-review=1' in urlsplit(x).query)
                         h1('CryptBone')
                         # Defer has finished at load; compare the actual focused and visible element.
-                        launch=ln(re.compile('^Launch '+which))
+                        launch=ln(re.compile('^Open '+which))
                         p.wait_for_load_state('load')
                         q=snap(launch)
                         screen=q['top']>=8 and q['bottom']<=q['height']-8
@@ -101,7 +101,7 @@ def run(a):
                         p.set_default_timeout(4500)
                         h1('CryptBone')
                         ck('new_review_without_stored_state', p.evaluate('()=>!localStorage.length && !sessionStorage.length'))
-                        do(ln(re.compile('^Launch CryptCraft')),True)
+                        do(ln(re.compile('^Open CryptCraft')),True)
                         p.wait_for_url(re.compile(r'/cryptcraft/.*fresh-review=1'))
                         h1('CryptCraft')
                         do(bt(re.compile('^IV. Cursed Mirror')))
@@ -115,7 +115,7 @@ def run(a):
                         expect(p.get_by_text('ESCAPED IN 2 MOVES!',exact=True)).to_be_visible()
                         ck('cryptcraft_reload_keeps_anonymous_run',True)
                         portal_return('CryptCraft')
-                        do(ln(re.compile('^Launch WraithTrace')),True)
+                        do(ln(re.compile('^Open WraithTrace')),True)
                         p.wait_for_url(re.compile(r'/wraithtrace/.*fresh-review=1'))
                         h1('WraithTrace')
                         expect(p.get_by_role('status',name='Trace position')).to_contain_text('Step 3 / 3')

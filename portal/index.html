@@ -3,7 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CryptBone — Kiroween 2026 Skeleton Crew</title>
+    <title>CryptBone: walk every path before your users do</title>
+    <meta name="description" content="A small TypeScript skeleton that walks every state a machine can reach. WraithTrace uses it to find workflow bugs, CryptCraft uses it to prove a haunted room has a way out." />
+    <meta property="og:title" content="CryptBone" />
+    <meta property="og:description" content="One small checker, two apps: find the run that charges a card twice, and prove a haunted room has a way out." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://cryptbone-kiroween-2026.pages.dev/" />
+    <meta property="og:image" content="https://cryptbone-kiroween-2026.pages.dev/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b0910" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="cryptbone-preview-build" content="__CRYPTBONE_PREVIEW_BUILD__" />
     <link rel="preload" href="./skeleton-ui/fonts/cinzel-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./skeleton-ui/crew.css" />
@@ -136,6 +145,26 @@
       .guide strong { color: var(--cb-bone); }
       .guide code { color: var(--cb-accent); font-size: 0.92em; }
 
+      .panel {
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 24px; align-items: center;
+        margin-top: 34px;
+      }
+      .panel h2, .arch h2 {
+        margin: 0 0 10px; font-family: var(--cb-font-display); font-size: 22px; letter-spacing: 0.04em; color: var(--cb-bone);
+      }
+      .panel p { margin: 0 0 12px; color: var(--cb-bone-dim); font-size: var(--cb-text-md); line-height: 1.65; }
+      .panel code { color: var(--cb-bone); }
+      .sample {
+        margin: 0; padding: 18px 20px; overflow-x: auto;
+        border: 1px solid var(--cb-line-strong); border-left: 3px solid var(--cb-accent); border-radius: var(--cb-radius-md);
+        background: var(--cb-stone-0); color: var(--cb-bone-dim);
+        font: 12.5px/1.7 var(--cb-font-mono);
+      }
+      .sample strong { color: var(--cb-accent); }
+      .kiro-list { display: grid; gap: 10px; margin: 0 0 14px; padding: 0; list-style: none; }
+      .kiro-list strong { color: var(--cb-bone); }
+      .arch p { margin: 0; }
+      .arch a { color: var(--cb-bone); font-weight: 700; text-underline-offset: 0.2em; }
       .arch {
         margin-top: 30px; padding: 22px 24px;
         border: 1px solid var(--cb-line-strong); border-radius: var(--cb-radius-lg);
@@ -168,6 +197,7 @@
       @media (max-width: 640px) {
         .wrap { padding-top: 36px; }
         .card { padding: 20px; }
+        .panel { grid-template-columns: 1fr; }
         .arch-diagram { grid-template-columns: 1fr; text-align: center; }
         .bone-link { transform: rotate(90deg); justify-self: center; }
       }
@@ -185,16 +215,16 @@
           </svg>
           <span class="cb-badge">Kiroween 2026 // Skeleton Crew</span>
           <h1>CryptBone</h1>
-          <p class="preview-build">Preview build <code>__CRYPTBONE_PREVIEW_BUILD__</code></p>
           <p class="lead">
-            A payment retry should not charge twice. An escape room should have a way out.
-            Try both built-in examples: one shared checker finds the failure, then you fix the rule
-            and test the result. Nothing here sends a payment or needs an account.
+            A payment that charges twice after a retry. A key locked behind its own door.
+            Both are the same kind of bug, and it hides in an order of steps nobody thought to try.
+            CryptBone is one small checker that tries them all. Two apps are built on it.
           </p>
           <section class="review-entry" aria-label="Clean review">
             <a href="./?fresh-review=1" target="_blank" rel="noopener noreferrer" aria-describedby="review-entry-help">Start clean review</a>
-            <p id="review-entry-help">Opens a new tab with no prior saves. Download anything you want to keep; your normal saves stay untouched.</p>
+            <p id="review-entry-help">Opens a new tab that ignores and keeps no saves. No account, and nothing you do is sent anywhere.</p>
           </section>
+          <p class="preview-build">Build <code>__CRYPTBONE_PREVIEW_BUILD__</code></p>
         </header>
 
         <section class="cards">
@@ -207,20 +237,19 @@
                 <path d="M10.4 13.8c1 .7 2.2.7 3.2 0" />
               </svg>
               <div>
-                <span class="cb-badge">Application 1 // Engineering Workbench</span>
+                <span class="cb-badge">App 1 // for people who ship workflows</span>
                 <h2>WraithTrace</h2>
               </div>
             </div>
-            <p>Check that a retry does not count as a second charge.</p>
-            <a id="launch-wraithtrace" class="cta" href="./wraithtrace/" data-portal-target="wraithtrace" inert>Launch WraithTrace -&gt;</a>
-            <ol class="guide" aria-label="WraithTrace judge walkthrough">
-              <li>Open <strong>Idempotent Checkout Retry</strong> and press <strong>Replay Trace</strong>.
-                At step 3, look for <code>charges: 1 → 2</code> under Snapshot Vars.</li>
-              <li>Press <strong>Apply Fix: Enforce Idempotency Key Guard</strong>.
-                Look for <strong>Purified Model</strong> and zero invariant violations.</li>
-              <li>In <strong>Interactive Step Sandbox</strong>, press
-                <code>SUBMIT_PAYMENT</code>, <code>HTTP_504</code>, then <code>RETRY_PAYMENT</code>.
-                The sandbox reaches <strong>step 3</strong>; the checker still reports no violations.</li>
+            <p>Give it a payment, a login or a lock. It finds the shortest run that breaks your rule and plays it back step by step.</p>
+            <a id="launch-wraithtrace" class="cta" href="./wraithtrace/" data-portal-target="wraithtrace" inert>Open WraithTrace →</a>
+            <ol class="guide" aria-label="WraithTrace walkthrough">
+              <li>Press <strong>Replay Trace</strong>. On the third step the retry fires and
+                <code>charges</code> goes from 1 to 2.</li>
+              <li>Press <strong>Apply Fix: Enforce Idempotency Key Guard</strong>. The checker walks
+                every path again and finds no second charge.</li>
+              <li>Press <strong>Export verdict, tests &amp; spec</strong> and copy the verdict. That is
+                the paragraph for your pull request.</li>
             </ol>
           </article>
           <article class="card cb-rise" data-cb-theme="cryptcraft" style="animation-delay: 80ms">
@@ -232,24 +261,50 @@
                 <path d="M12 12.5v3.5" stroke-width="2" />
               </svg>
               <div>
-                <span class="cb-badge">Application 2 // Haunted Game &amp; Level Studio</span>
+                <span class="cb-badge">App 2 // a game and its level editor</span>
                 <h2>CryptCraft</h2>
               </div>
             </div>
-            <p>Free the key that is trapped behind its own door.</p>
-            <a id="launch-cryptcraft" class="cta" href="./cryptcraft/" data-portal-target="cryptcraft" inert>Launch CryptCraft -&gt;</a>
-            <ol class="guide" aria-label="CryptCraft judge walkthrough">
-              <li>Choose <strong>IV. Cursed Mirror</strong>. The Live Softlock Oracle already shows
-                <strong>SOFTLOCK DETECTED</strong>.</li>
-              <li>Press <strong>Purify Softlock</strong>, then <code>OPEN_VAULT</code> to get the silver key.</li>
-              <li>Choose <code>ESCAPE_ARCH</code>. Look for <strong>ESCAPED IN 2 MOVES!</strong></li>
+            <p>Escape haunted rooms, then open the level editor and rewrite their doors. The oracle says at once whether anyone can still get out.</p>
+            <a id="launch-cryptcraft" class="cta" href="./cryptcraft/" data-portal-target="cryptcraft" inert>Open CryptCraft →</a>
+            <ol class="guide" aria-label="CryptCraft walkthrough">
+              <li>Choose <strong>IV. Cursed Mirror</strong>. Before your first move the oracle says
+                <strong>SOFTLOCK DETECTED</strong>: the vault key is inside the vault.</li>
+              <li>Press <strong>Purify Softlock</strong>, then <code>OPEN_VAULT</code> and
+                <code>ESCAPE_ARCH</code>. You are out in two moves.</li>
+              <li>Press <strong>Copy Verdict</strong>. It names the one door you changed.</li>
             </ol>
           </article>
         </section>
 
-        <div class="arch">
+        <section class="panel" aria-labelledby="verdict-title">
+          <div>
+            <h2 id="verdict-title">The answer travels with the file</h2>
+            <p>Both apps export a short verdict: what was searched, how far, what broke, and what you changed.
+              The app, the command line and the MCP server print it from the same code, so they cannot disagree.</p>
+            <p>The exit code is for your build: <code>0</code> passed, <code>1</code> a counterexample,
+              <code>2</code> the search stopped early, <code>3</code> the file was refused. A search that stopped
+              early is never called verified.</p>
+          </div>
+          <pre class="sample" tabindex="0" aria-label="Sample verdict"><strong>**VERIFIED**</strong>
+
+Idempotent Checkout Retry
+
+### Shipped scenario
+- Broken rule: At-Most-Once Charge
+- Witness: `SUBMIT_PAYMENT` → `HTTP_504` → `RETRY_PAYMENT`
+- Last step: `charges` 1 → 2
+
+### What changed
+The edit removed the failure found in the shipped scenario.
+- `RETRY_PAYMENT` guard:
+  `retries &lt;= 2` → `retries &lt;= 2 &amp;&amp; idempotencyKey`</pre>
+        </section>
+
+        <section class="arch" aria-labelledby="skeleton-title">
+          <h2 id="skeleton-title">One skeleton</h2>
           <div class="arch-diagram" aria-hidden="true">
-            <div class="bone-node core">skeleton/<br />kernel · checker · UI tokens</div>
+            <div class="bone-node core">skeleton/<br />engine · rules · verdict · look</div>
             <div class="bone-link">⟶</div>
             <div class="bone-branches">
               <div class="bone-node" data-cb-theme="wraithtrace">app-1-wraithtrace/</div>
@@ -257,11 +312,23 @@
               <div class="bone-node">mcp-server/</div>
             </div>
           </div>
-          <strong>Shared Skeleton Architecture:</strong> <code>skeleton/</code> (pure TS kernel +
-          <code>fast-check</code> PBT) &rarr; <code>app-1-wraithtrace/</code> &amp;
-          <code>app-2-cryptcraft/</code> &amp; <code>mcp-server/</code> (stdio MCP tools for Kiro CLI
-          &amp; IDE).
-        </div>
+          <p>The skeleton has no runtime dependencies and never runs your rules as code. The game moves a player with
+            the same step function the workbench uses to replay a bug.</p>
+        </section>
+
+        <section class="arch" aria-labelledby="kiro-title">
+          <h2 id="kiro-title">Built with Kiro</h2>
+          <ul class="kiro-list">
+            <li><strong>Spec.</strong> The verdict started as requirements, a design and tasks in
+              <code>.kiro/specs/portable-verdict</code>.</li>
+            <li><strong>Steering.</strong> One file decides which sentences a result may use. Every new session reads it.</li>
+            <li><strong>Hooks.</strong> Saving a file runs the tests that depend on it. A write that would add a
+              dependency to the skeleton is refused. Each proof Kiro asks for is logged.</li>
+            <li><strong>MCP and a custom agent.</strong> Kiro checks machines with this project's own checker. That is how
+              room V was designed: a draft only counted once the checker had walked all of it.</li>
+          </ul>
+          <p><a href="https://github.com/QAQAAA233/cryptbone">Source on GitHub</a></p>
+        </section>
       </main>
     </div>
   </body>

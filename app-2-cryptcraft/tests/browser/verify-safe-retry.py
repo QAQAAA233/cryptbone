@@ -67,7 +67,7 @@ try:
       assert p.goto(url).ok
       with p.expect_popup() as opened:act(L('Start clean review'))
       original=p;p=opened.value;p.set_default_timeout(4200)
-      act(L(re.compile('^Launch CryptCraft')));p.wait_for_url(re.compile(r'/cryptcraft/'));heading('CryptCraft')
+      act(L(re.compile('^Open CryptCraft')));p.wait_for_url(re.compile(r'/cryptcraft/'));heading('CryptCraft')
       act(B(re.compile('^IV. Cursed Mirror')));act(B(re.compile('^Purify Softlock')));act(B(re.compile('^OPEN_VAULT ->')))
       check_room(1,True)
       ck='cryptbone.cryptcraft.campaign.v1'
@@ -104,7 +104,7 @@ try:
         expect(B(re.compile('^ESCAPE_ARCH ->'))).to_have_count(0)
         capture('02-corrected-but-run-lost',field)
       checks['savedBuiltInUnchangedAfterRecovery']=saved(ck)==checkpoint
-      act(L('Back to CryptBone Portal'));act(L(re.compile('^Launch WraithTrace')));p.wait_for_url(re.compile(r'/wraithtrace/'));heading('WraithTrace')
+      act(L('Back to CryptBone'));act(L(re.compile('^Open WraithTrace')));p.wait_for_url(re.compile(r'/wraithtrace/'));heading('WraithTrace')
       act(B(re.compile('Invariant Violated')).first)
       act(B('|<'));act(B('Next'));act(B('Next'))
       trace=p.get_by_role('status',name='Trace position')
@@ -130,9 +130,9 @@ try:
       act(dlg.get_by_role('button',name='Cancel',exact=True))
       expect(trace).to_contain_text('Step 2 / 3')
       checks['wrongFileThenCorrectFileLeaveSpecterTraceAndSavedCheckpoint']=saved(sk)==bookmark
-      act(L('Back to CryptBone Portal'));p.wait_for_url(re.compile(r'/\?fresh-review=1#launch-wraithtrace$'));heading('CryptBone')
+      act(L('Back to CryptBone'));p.wait_for_url(re.compile(r'/\?fresh-review=1#launch-wraithtrace$'));heading('CryptBone')
       fail_next_switch[0]=True
-      launch=L(re.compile('^Launch CryptCraft'))
+      launch=L(re.compile('^Open CryptCraft'))
       act(launch)
       failed=p.get_by_text('This local entry was not available. Start the same preview and try again.',exact=True)
       expect(failed).to_be_visible()

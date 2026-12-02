@@ -13,8 +13,8 @@ function addPortalReturn(appIndex, version, appKey) {
     throw new Error('Expected one head and body in the app release entry: ' + appIndex);
   }
   fs.writeFileSync(appIndex, html
-    .replace('</head>', '  <link rel="stylesheet" href="../portal-return.css" />\n  <meta name="cryptbone-preview-build" content="'+version+'" />\n  <script defer src="../portal-navigation.js"></script>\n  </head>')
-    .replace('<body>', '<body>\n    <nav class="cryptbone-portal-return" aria-label="CryptBone navigation"><a href="../#launch-'+appKey+'" data-portal-target="portal">Back to CryptBone Portal</a> <span class="preview-build">Preview build '+version+'</span></nav>'));
+    .replace('</head>', '  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />\n  <link rel="stylesheet" href="../portal-return.css" />\n  <meta name="cryptbone-preview-build" content="'+version+'" />\n  <script defer src="../portal-navigation.js"></script>\n  </head>')
+    .replace('<body>', '<body>\n    <nav class="cryptbone-portal-return" aria-label="CryptBone navigation"><a href="../#launch-'+appKey+'" data-portal-target="portal">Back to CryptBone</a> <span class="preview-build">Build '+version+'</span></nav>'));
 }
 
 
@@ -31,8 +31,9 @@ function runViteBuild(appDir, outSubdir) {
 fs.rmSync(OUT_DIR, { recursive: true, force: true });
 fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.copyFileSync(path.join(PORTAL_DIR, 'index.html'), path.join(OUT_DIR, 'index.html'));
-fs.copyFileSync(path.join(PORTAL_DIR, 'portal-return.css'), path.join(OUT_DIR, 'portal-return.css'));
-fs.copyFileSync(path.join(PORTAL_DIR, 'portal-navigation.js'), path.join(OUT_DIR, 'portal-navigation.js'));
+for (const file of ['portal-return.css', 'portal-navigation.js', 'favicon.svg', 'og.png']) {
+  fs.copyFileSync(path.join(PORTAL_DIR, file), path.join(OUT_DIR, file));
+}
 // The portal page is plain HTML, so it links the skeleton UI files directly.
 fs.cpSync(path.join(ROOT, 'skeleton', 'ui'), path.join(OUT_DIR, 'skeleton-ui'), { recursive: true, filter: src => !src.endsWith('.md') });
 

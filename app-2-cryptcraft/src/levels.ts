@@ -252,19 +252,19 @@ export const CRYPT_LEVELS: CryptLevel[] = [
     },
   },
   {
-    subtitle: 'Broken Level Showcase: The Vault Key guard locks players out forever until you fix it!',
+    subtitle: 'This room shipped broken. The vault wants a key, and the key is inside the vault.',
     parMoves: 3,
     softlockShowcase: {
-      fixLabel: 'Purify Softlock (Unlock Vault Door Guard)',
+      fixLabel: 'Purify Softlock: Open the Vault Door',
       transitionId: 'c4_enter_vault',
       newGuard: '',
     },
     spec: {
       id: 'level-4-softlock',
-      name: 'IV. Cursed Mirror (Softlock Demo)',
+      name: 'IV. Cursed Mirror',
       domain: 'game',
       description:
-        'A classic level-design softlock: entering the Vault requires silverKey, which is only granted INSIDE the Vault.',
+        'Nobody has ever left this room. Find out why, change one door, and walk out.',
       initialNodeId: 'atrium',
       initialVars: { silverKey: false, mirrorBroken: false },
       nodes: [
@@ -303,25 +303,24 @@ export const CRYPT_LEVELS: CryptLevel[] = [
     },
   },
   {
-    subtitle: 'Every door costs candle. Find the Bone Compass before the Wax Seal — the obvious order traps you in darkness.',
+    subtitle: 'Every door burns some candle. The Sanctuary asks for two relics, and the order you take them in matters.',
     parMoves: 6,
     spec: {
       id: 'level-5-nave',
       name: 'V. The Guttering Nave',
       domain: 'game',
-      description:
-        'A ruined nave lit by a single candle with seven charges. Every door consumes one charge. The Bone Compass hides in the Undercroft; the Wax Seal waits in the Vestry. Players who collect the Seal first arrive at the Chancel without the Compass and cannot reach the Sanctuary.',
+      description: 'One candle, seven doors\' worth of light. The Sanctuary wants the Wax Seal and the Bone Compass.',
       initialNodeId: 'narthex',
       initialVars: { candle: 7, compass: false, seal: false },
       nodes: [
-        { id: 'narthex',       label: 'Narthex',        kind: 'normal', x: 90,  y: 180 },
-        { id: 'transept',      label: 'North Transept', kind: 'normal', x: 230, y: 90  },
-        { id: 'crypt_passage', label: 'Crypt Passage',  kind: 'normal', x: 230, y: 270 },
-        { id: 'bell_tower',    label: 'Bell Tower',     kind: 'normal', x: 370, y: 90  },
-        { id: 'undercroft',    label: 'Undercroft',     kind: 'normal', x: 370, y: 270 },
-        { id: 'vestry',        label: 'Vestry',         kind: 'normal', x: 590, y: 90  },
-        { id: 'chancel',       label: 'Chancel',        kind: 'normal', x: 460, y: 180 },
-        { id: 'sanctuary',     label: 'Sanctuary',      kind: 'goal',   x: 590, y: 270 },
+        { id: 'narthex', label: 'Narthex', kind: 'normal', x: 85, y: 180 },
+        { id: 'transept', label: 'North Transept', kind: 'normal', x: 215, y: 90 },
+        { id: 'crypt_passage', label: 'Crypt Passage', kind: 'normal', x: 215, y: 270 },
+        { id: 'bell_tower', label: 'Bell Tower', kind: 'normal', x: 320, y: 180 },
+        { id: 'undercroft', label: 'Undercroft', kind: 'normal', x: 400, y: 270 },
+        { id: 'vestry', label: 'Vestry', kind: 'normal', x: 400, y: 90 },
+        { id: 'chancel', label: 'Chancel', kind: 'normal', x: 480, y: 180 },
+        { id: 'sanctuary', label: 'Sanctuary', kind: 'goal', x: 600, y: 180 },
       ],
       transitions: [
         // Narthex hub
@@ -366,7 +365,7 @@ export const CRYPT_LEVELS: CryptLevel[] = [
           guard: 'candle >= 2',
           effects: 'candle -= 1; seal = true',
         },
-        // Bell Tower — trap: costs 1 to enter, 1 to leave; arrive with candle=1 and you're stuck
+        // Bell Tower: the stairs down are always open, so a player on the last of the candle runs into the dark
         {
           id: 't_tower_transept',
           from: 'bell_tower',
@@ -384,7 +383,7 @@ export const CRYPT_LEVELS: CryptLevel[] = [
           guard: 'candle >= 2',
           effects: 'candle -= 1; compass = true',
         },
-        // Undercroft → Chancel (one-way crawl; trap if candle=1 when you arrive)
+        // Undercroft → Chancel (one-way crawl; a dead end for a player who arrives with one candle left)
         {
           id: 't_undercroft_chancel',
           from: 'undercroft',
