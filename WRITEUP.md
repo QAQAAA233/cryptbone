@@ -69,5 +69,7 @@ TypeScript, React, Vite, Vitest, fast-check, Model Context Protocol, Kiro CLI, C
 
 - Category: Skeleton Crew
 - Everything was made during the submission period. The first commit is from 22 November 2026.
+- Film: <https://www.youtube.com/watch?v=0GVtX3pfJYo>
+- Live: <https://cryptbone-kiroween-2026.pages.dev/>
 - License: MIT. The Cinzel font is under the SIL Open Font License 1.1.
 - Kiro plan: Free
