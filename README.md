@@ -13,6 +13,8 @@ Two apps are built on it, for two very different people.
 
 **Try it:** <https://cryptbone-kiroween-2026.pages.dev/>. No account, and nothing leaves your browser. The front page has a three-step walkthrough for each app.
 
+**Watch:** <https://www.youtube.com/watch?v=0GVtX3pfJYo>. Two minutes, both apps and the Kiro sessions.
+
 | WraithTrace: three steps, two charges | CryptCraft: one door rewritten, out in two moves |
 |---|---|
 | [![WraithTrace replaying the double charge](docs/wraithtrace.webp)](https://cryptbone-kiroween-2026.pages.dev/wraithtrace/) | [![CryptCraft after the escape](docs/cryptcraft.webp)](https://cryptbone-kiroween-2026.pages.dev/cryptcraft/) |
